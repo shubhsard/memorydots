@@ -6,6 +6,8 @@ import { BOARD_DOT_COUNT, YOU } from "../game/config";
 import type { OpponentKind } from "../game/opponents";
 import Avatar from "./Avatar";
 import Board from "./Board";
+import BoardArea from "./BoardArea";
+import GuideBar from "./GuideBar";
 import OpponentDialog from "./OpponentDialog";
 import OpponentSlot from "./OpponentSlot";
 
@@ -20,16 +22,14 @@ export default function EmptyBoard({ onChoose }: EmptyBoardProps) {
     const dots = getIdleDotViews(BOARD_DOT_COUNT);
 
     return (
-        <div className="space-y-4">
-            <div className="rounded-2xl border-2 border-transparent p-1.5 sm:p-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <BoardArea>
                 <Board dots={dots} columns={getColumns(dots.length)} onTap={() => { }} />
-            </div>
+            </BoardArea>
 
-            <p role="status" className="text-center">
-                Add an opponent to start
-            </p>
+            <GuideBar message="Add an opponent to start" />
 
-            <div className="flex justify-between">
+            <div className="flex justify-between pt-3">
                 <Avatar logo={YOU.logo} name={YOU.name} active={false} />
                 <OpponentSlot onClick={() => setChoosing(true)} />
             </div>

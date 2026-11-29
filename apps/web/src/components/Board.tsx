@@ -17,12 +17,14 @@ interface BoardProps {
     onTap: (dot: number) => void;
 }
 
+// Each button is a whole grid cell, so a loose tap near a dot still counts. The visible dot is
+// 72% of the cell, never more than 2.625rem (42px, three quarters of an avatar).
 export default function Board({ dots, columns, onTap }: BoardProps) {
     return (
         <div
             role="group"
             aria-label="Dot board"
-            className="mx-auto grid w-full max-w-[420px] select-none gap-2"
+            className="grid w-full select-none"
             style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
             {dots.map((view) => (
@@ -32,15 +34,18 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                     disabled={!view.tappable}
                     aria-label={dotLabel(view, columns)}
                     onClick={() => onTap(view.dot)}
-                    className={[
-                        "flex aspect-square items-center justify-center rounded-full text-2xl font-bold transition-colors",
-                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500",
-                        "disabled:cursor-default",
-                        TONE[view.tone],
-                        view.tappable ? "active:bg-green-500" : "",
-                    ].join(" ")}
+                    className="group flex aspect-square items-center justify-center focus-visible:outline-none disabled:cursor-default"
                 >
-                    <span aria-hidden="true">{MARK[view.mark]}</span>
+                    <span
+                        className={[
+                            "flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-colors",
+                            "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
+                            TONE[view.tone],
+                            view.tappable ? "group-active:bg-green-500" : "",
+                        ].join(" ")}
+                    >
+                        <span aria-hidden="true">{MARK[view.mark]}</span>
+                    </span>
                 </button>
             ))}
         </div>

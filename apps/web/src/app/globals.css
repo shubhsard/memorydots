@@ -53,3 +53,13 @@ button {
   }
 }
 
+/* The title only shows on tall screens; short phones keep the space for the game. */
+.brand-title {
+  display: none;
+}
+
+@media (min-height: 700px) {
+  .brand-title {
+    display: block;
+  }
+}
