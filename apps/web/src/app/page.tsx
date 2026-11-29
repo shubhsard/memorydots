@@ -1,4 +1,5 @@
 import GameApp from "@/components/GameApp";
+import RotateNotice from "@/components/RotateNotice";
 
 // min-h-dvh follows the visible screen height as phone browser bars show and hide.
 // The padding keeps content clear of notches and the home bar (needs viewport-fit=cover in layout.tsx).
@@ -9,6 +10,7 @@ export default function Home() {
         <h1 className="text-center text-2xl font-bold text-blue-500">memorydots</h1>
         <GameApp />
       </div>
+      <RotateNotice />
     </main>
   );
 }
