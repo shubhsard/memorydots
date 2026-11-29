@@ -12,6 +12,8 @@ export interface DotView {
     tone: DotTone;
     mark: DotMark;
     tappable: boolean;
+    /** The dot that was just added: it flashes green and fades. */
+    flash?: boolean;
 }
 
 /** Columns for a roughly square grid: 25 dots -> 5 columns, 9 -> 3, 4 -> 2. */
@@ -29,11 +31,8 @@ export function getIdleDotViews(dotCount: number): DotView[] {
     }));
 }
 
-/**
- * @param flashDot the dot that was just added, if its green flash is still showing
- */
-export function getDotViews(snapshot: Snapshot, flashDot: number | null = null): DotView[] {
-    const { state, config, outcome, lastTap } = snapshot;
+export function getDotViews(snapshot: Snapshot): DotView[] {
+    const { state, config, outcome, lastTap, handoff } = snapshot;
     const dotCount = config.levels[state.levelIndex].dotCount;
     const ended = state.phase === "ended";
 
@@ -51,11 +50,16 @@ export function getDotViews(snapshot: Snapshot, flashDot: number | null = null):
             : null;
 
     return Array.from({ length: dotCount }, (_, dot): DotView => {
+        // The moment after a dot is added: only the new dot stands out, and nothing is tappable yet.
+        if (handoff !== null) {
+            return dot === handoff.dot
+                ? { dot, tone: "green", mark: "plus", tappable: false, flash: true }
+                : { dot, tone: "idle", mark: "none", tappable: false };
+        }
         if (wrongTap && dot === wrongTap.wrong) return { dot, tone: "red", mark: "cross", tappable: false };
         if (wrongTap && dot === wrongTap.correct) return { dot, tone: "green", mark: "none", tappable: false };
         if (ticked.has(dot)) return { dot, tone: "dim", mark: "tick", tappable: false };
         if (ended) return { dot, tone: "dim", mark: "none", tappable: false };
-        if (dot === flashDot) return { dot, tone: "green", mark: "plus", tappable: true };
         if (state.phase === "add") return { dot, tone: "idle", mark: "plus", tappable: true };
         return { dot, tone: "idle", mark: "none", tappable: true };
     });

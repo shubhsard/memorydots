@@ -7,6 +7,7 @@ import { guideMessage } from "../game/guide";
 import { LocalTransport } from "../game/localTransport";
 import { avatarOutcome, resultMessage } from "../game/result";
 import type { GameTransport } from "../game/transport";
+import { displayedActivePlayer } from "../game/turn";
 import { useCountdown } from "../game/useCountdown";
 import { useGame } from "../game/useGame";
 import { useResultStage } from "../game/useResultStage";
@@ -33,12 +34,13 @@ export default function LocalGame({ onLeave }: { onLeave: () => void }) {
 
 // Works with any GameTransport: it never knows where the rules run.
 function GameView({ transport, onLeave }: { transport: GameTransport; onLeave: () => void }) {
-    const { snapshot, flashDot, send, rematch } = useGame(transport);
+    const { snapshot, send, rematch } = useGame(transport);
     const { state } = snapshot;
     const secondsLeft = useCountdown(snapshot.clock);
     const [confirmingLeave, setConfirmingLeave] = useState(false);
 
-    const dots = getDotViews(snapshot, flashDot);
+    const dots = getDotViews(snapshot);
+    const shownActive = displayedActivePlayer(snapshot);
     const columns = getColumns(dots.length);
     const ended = state.phase === "ended";
 
@@ -75,8 +77,8 @@ function GameView({ transport, onLeave }: { transport: GameTransport; onLeave: (
                         key={player.logo}
                         logo={player.logo}
                         name={player.name}
-                        active={!ended && state.activePlayer === index}
-                        countdown={!ended && state.activePlayer === index ? secondsLeft : null}
+                        active={!ended && shownActive === index}
+                        countdown={!ended && shownActive === index ? secondsLeft : null}
                         outcome={resultDeclared ? avatarOutcome(state.result, index) : null}
                     />
                 ))}

@@ -32,6 +32,12 @@ describe("guideMessage", () => {
         expect(guide([tap(0, 3), tap(1, 3), tap(1, 7)])).toBe("Player 1's turn: tap the dots in order");
     });
 
+    test("while a new dot is shown off, it says who added it", () => {
+        const afterAdd = snapshotAfter(LOCAL_CONFIG, [tap(0, 3)]);
+        const during = { ...afterAdd, handoff: { fromPlayer: 0, dot: 3, endsAt: 1_000 } };
+        expect(guideMessage(during, LOCAL_PLAYERS)).toBe("Player 1 added a dot");
+    });
+
     test("a wrong tap says so while the correct dot is revealed", () => {
         expect(guide([tap(0, 3), tap(1, 9)])).toBe("Wrong tap");
     });

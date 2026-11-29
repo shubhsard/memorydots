@@ -63,3 +63,44 @@ button {
     display: block;
   }
 }
+
+/* The newly added dot flashes green, then fades to white. Duration is set from HANDOFF_MS. */
+@keyframes dot-flash {
+
+  0%,
+  55% {
+    background-color: var(--color-green-500, #22c55e);
+  }
+
+  100% {
+    background-color: #ffffff;
+  }
+}
+
+@keyframes dot-flash-mark {
+
+  0%,
+  55% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.dot-flash {
+  animation: dot-flash 1s ease-out forwards;
+}
+
+.dot-flash-mark {
+  animation: dot-flash-mark 1s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .dot-flash,
+  .dot-flash-mark {
+    animation: none;
+  }
+}

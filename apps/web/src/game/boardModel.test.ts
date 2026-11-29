@@ -33,15 +33,18 @@ describe("getDotViews", () => {
         expect(views.every((v) => v.mark === "plus" && v.tone === "idle" && v.tappable)).toBe(true);
     });
 
-    test("after an add the next player's board is fresh, with a green flash on the new dot", () => {
-        const snap = run(LOCAL_CONFIG, [tap(0, 3)]); // P1 now replays [3]
-        const fresh = getDotViews(snap);
+    test("once the handoff is over the next player's board is fresh", () => {
+        const fresh = getDotViews(run(LOCAL_CONFIG, [tap(0, 3)])); // P1 now replays [3]
         expect(tappable(fresh)).toBe(25);
         expect(fresh.every((v) => v.mark === "none" && v.tone === "idle")).toBe(true);
+    });
 
-        const flashing = getDotViews(snap, 3);
-        expect(flashing[3]).toEqual({ dot: 3, tone: "green", mark: "plus", tappable: true });
-        expect(tappable(flashing)).toBe(25); // the flash is visual only
+    test("during the handoff only the new dot stands out and nothing is tappable", () => {
+        const afterAdd = run(LOCAL_CONFIG, [tap(0, 3)]);
+        const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 3, endsAt: 1_000 } });
+        expect(views[3]).toEqual({ dot: 3, tone: "green", mark: "plus", tappable: false, flash: true });
+        expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
+        expect(tappable(views)).toBe(0);
     });
 
     test("during a replay, correct dots show a tick and dim; the rest stay tappable", () => {

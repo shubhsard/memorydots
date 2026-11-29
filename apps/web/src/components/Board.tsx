@@ -1,4 +1,5 @@
 import { dotLabel } from "../game/boardModel";
+import { HANDOFF_MS } from "../game/config";
 import type { DotMark, DotTone, DotView } from "../game/boardModel";
 
 const TONE: Record<DotTone, string> = {
@@ -42,9 +43,17 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
                             view.tappable ? "group-active:bg-green-500" : "",
+                            view.flash ? "dot-flash" : "",
                         ].join(" ")}
+                        style={view.flash ? { animationDuration: `${HANDOFF_MS}ms` } : undefined}
                     >
-                        <span aria-hidden="true">{MARK[view.mark]}</span>
+                        <span
+                            aria-hidden="true"
+                            className={view.flash ? "dot-flash-mark" : undefined}
+                            style={view.flash ? { animationDuration: `${HANDOFF_MS}ms` } : undefined}
+                        >
+                            {MARK[view.mark]}
+                        </span>
                     </span>
                 </button>
             ))}

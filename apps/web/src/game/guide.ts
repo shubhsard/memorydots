@@ -13,6 +13,7 @@ export interface PlayerInfo {
  */
 export function guideMessage(snapshot: Snapshot, players: PlayerInfo[]): string {
   const { state } = snapshot;
+  if (snapshot.handoff !== null) return `${players[snapshot.handoff.fromPlayer].name} added a dot`;
   if (state.phase === "ended") {
     // While the wrong dot is being revealed; the result message takes over afterwards.
     const result = state.result;

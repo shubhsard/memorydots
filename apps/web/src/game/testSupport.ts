@@ -13,5 +13,5 @@ export function snapshotAfter(config: EngineConfig, events: GameEvent[]): Snapsh
         outcome = r.outcome;
         lastTap = e.type === "tap" ? { player: e.player, dot: e.dot } : null;
     }
-    return { config, state, outcome, clock: null, lastTap, roundNumber: 1 };
+    return { config, state, outcome, clock: null, lastTap, handoff: null, roundNumber: 1 };
 }

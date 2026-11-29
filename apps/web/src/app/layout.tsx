@@ -23,6 +23,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: "#000000",
   colorScheme: "dark",
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
