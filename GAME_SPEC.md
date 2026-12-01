@@ -1,8 +1,8 @@
 # memorydots: Game Canon (v1)
 
-Nov 11, 2026 · @Shubh
+Nov 11, 2026 · @Shubh · updated Dec 1, 2026 (build decisions, see section 14)
 
-This is the single source of truth for what memorydots is and how it behaves. It was built from the framework, brain dump, two grilling rounds, clarifications and the accepted improvements of 2026-11-09 to 2026-11-11. The code in the repo today is a deployment test scaffold, not the spec: where code and this canon differ, this canon wins.
+This is the single source of truth for what memorydots is and how it behaves. It was built from the framework, brain dump, two grilling rounds, clarifications and the accepted improvements of 2026-11-09 to 2026-11-11. The repo now implements the shared rules engine and Local mode: where code and this canon differ, this canon wins.
 
 **Status:** draft for the owner's validation. After validation, paste it whole into Copilot or any other LLM as context.
 
@@ -43,6 +43,9 @@ This is the single source of truth for what memorydots is and how it behaves. It
 - **Level:** a stage inside a round. The MVP has only level 1 (5×5).
 - **Stall:** a player taking too long to tap in their turn.
 - **Shared ending:** all 25 dots replayed correctly, so both players win. Named **"Perfect Recall – both players win"**.
+- **Handoff:** the 1-second pause after a dot is added, before the turn transfers.
+- **Landing board:** the landing screen, which is the game board itself with the dots untappable and an empty opponent slot.
+- **Guide bar:** the strip between the playground and the avatars, holding the guide message and the text links (Leave, Rematch).
 
 ## 3. Core rules
 
@@ -59,8 +62,8 @@ This is the single source of truth for what memorydots is and how it behaves. It
 
 1. **Replay phase.** The active player taps the array from the first dot, in order, from memory. Each correct tap shows a tick on that dot, which then dims and is not tappable again for the rest of the turn. Turn 1 has an empty array, so it has no replay phase.
 2. **Add phase.** Once the number of correct taps equals the array length, every remaining untapped dot shows a plus sign, meaning "pick any of these". The game does not announce this in any other way, apart from a short guide message (see section 8).
-3. The player taps one dot. It flashes green and keeps a plus mark, and the plus signs on all other dots disappear. The green flash persists for about 3 seconds.
-4. The turn transfers. The board starts fresh for the next player: all ticks are cleared and every dot is tappable.
+3. The player taps one dot. It flashes green and keeps a plus mark, and the plus signs and ticks on all other dots disappear.
+4. **Handoff \[D\].** For 1 second the board holds: the player who added the dot stays highlighted as the active player, nobody can tap, the guide message reads "Player 1 added a dot", and the new dot fades from green to white. Then the turn transfers. The board is fresh for the next player: every dot is tappable, and their stall clock starts only now.
 
 There is no separate replay animation at the switch. The waiting player has watched the active player's taps live, and replaying the sequence would hand over the answer.
 
@@ -79,8 +82,8 @@ All values below are configuration constants, not hard-coded numbers, so they ca
 | Idle limit before countdown | 10 s with no tap in your own turn | All modes | \[D\] |
 | Visible countdown | 10 s, shown on the avatar, ends the round and the opponent wins | All modes | \[D\] |
 | Total stall limit | 20 s (10 s idle + 10 s countdown) | All modes | \[D\] |
-| Timer reset | Any tap resets the idle limit | All modes | \[D\] |
-| Green flash on new dot | about 3 s before the turn switches | All modes | \[D\] |
+| Timer reset | Any tap by the player whose turn it is resets the idle limit; the clock does not run during the handoff | All modes | \[D\] |
+| Handoff after a dot is added | 1 s: the new dot flashes green and fades, the adder stays highlighted, the board is untappable, then the turn transfers (replaces the earlier 3 s flash) | All modes | \[D\] |
 | Wrong-tap reveal | about 2 s with the correct dot shown green | All modes | \[D\] |
 | Result display | about 2 s, then rematch becomes available | All modes | \[D\] |
 | Bot tap delay | 1 s plus a random 0–2 s (range 1–3 s) | Bot | \[D\] |
@@ -93,7 +96,7 @@ All values below are configuration constants, not hard-coded numbers, so they ca
 
 All four modes ship in the MVP. They share one mode-agnostic abstraction and one rules implementation. A mode differs only in where the other player's input comes from. Build order: Local, then Remote, then Random, then Bot.
 
-**Local.** Two people share one device. The creator ("You", logo Y) is on the left and goes first; the other player is labelled "Local" (logo L) on the right. No link is needed: the game starts with the dots ready. It runs fully on the client, outside the hall cap, and the waiting player watches the live taps, like sitting beside a chess board.
+**Local.** Two people share one screen, so neither is "You": the creator is **Player 1** (logo 1) on the left and goes first, and the other player is **Player 2** (logo 2) on the right. No link is needed: choosing Local from the opponent list on the landing board starts the game with the dots ready. It runs fully on the client, outside the hall cap, and the waiting player watches the live taps, like sitting beside a chess board.
 
 **Remote.** The creator generates a link and sends it to a friend. The first person to open it joins; a third person sees "room is full". The creator goes first. The opponent is labelled "Remote" (logo R). The server is authoritative.
 
@@ -117,11 +120,11 @@ All four modes ship in the MVP. They share one mode-agnostic abstraction and one
 
 **First turn \[D\].** The creator always starts the first round. In Random, the creator is the owner of the waiting hall, so whoever waited longest plays first. After a rematch, **the starter alternates** each round.
 
-**Rematch \[D\].** After a round ends, either player can send a rematch request. The other player sees a chess.com-style pop-up where the mode selection normally appears. The requester sees a pop-up with an animation reading "waiting for approval". If accepted, a new round starts in the same room. If declined, the game ends and both players return to the landing page.
+**Rematch \[D\].** After a round ends, either player can send a rematch request. The other player sees a chess.com-style pop-up where the mode selection normally appears. The requester sees a pop-up with an animation reading "waiting for approval". If accepted, a new round starts in the same room. If declined, the game ends and both players return to the landing board.
 
 **Session scoreboard \[D\].** The room keeps a running score across rounds (for example 2–1), held in server memory only, and cleared when the hall closes.
 
-**Leaving \[D\].** The Leave button opens a blurred confirmation dialog. Leaving on purpose counts as a loss, so the other player wins. In Remote and Random, the hall stays open until the remaining player also leaves, so they can see a win message instead of the game silently closing. After both have left, the hall closes, and players must create a new link or search again. In Local and Bot, leaving returns to the landing page.
+**Leaving \[D\].** The Leave button opens a blurred confirmation dialog. Leaving on purpose counts as a loss, so the other player wins. In Remote and Random, the hall stays open until the remaining player also leaves, so they can see a win message instead of the game silently closing. After both have left, the hall closes, and players must create a new link or search again. In Local and Bot, leaving returns to the landing board (section 8).
 
 **Cap \[D\].** At most 10 server halls at once, to protect the free-tier host. Whether the 10 applies to Remote and Random together or to each separately is \[O\].
 
@@ -139,33 +142,41 @@ All four modes ship in the MVP. They share one mode-agnostic abstraction and one
 
 The design file is in Figma and is still incomplete. This section records the behaviour that is decided.
 
-**Layout.** The creator is always on the left and the joiner on the right. Your own avatar is "You" with logo Y. The opponent's avatar is labelled Local (L), Remote (R), Random (R, with the name written under it) or Bot (B). The avatars section sits below the playground, with the Learn Rules button below it.
+**Layout \[D\].** The creator is always on the left and the joiner on the right. In Remote, Random and Bot your own avatar is "You" (logo Y). In Local, two people share one screen, so the avatars are Player 1 (logo 1) and Player 2 (logo 2). The opponent's avatar is labelled Remote (R), Random (R, with the name written under it) or Bot (B). From top to bottom: the playground, the guide bar, the avatars, and the Learn Rules button (not yet built).
+
+**Landing board \[D\].** The landing screen is the game board itself: the 25 dots are dimmed and untappable, You (Y) is on the left, and the opponent's place on the right holds an empty slot, a human icon with a plus, labelled "Add opponent". The guide message reads "Add an opponent to start". Tapping the slot opens a list of opponent types (Local, Remote, Random, Bot; only the ones that are built are listed). Local and Bot start at once; Remote and Random show a waiting state in the slot first. Leaving a game returns to the landing board.
+
+**Phone layout \[D\].** The whole game (playground, guide bar and avatars) MUST fit the visible screen with no scrolling and no need to zoom. The playground takes the height left over and is the largest square that fits, up to 20 rem wide. Dots are drawn at 72% of their grid cell and at most 42 px, three quarters of an avatar's 56 px, so they read as dots; the whole grid cell is the tap target. The "memorydots" title is shown only on tall screens (at least 700 px high) to save space on short ones. The game is portrait only: a website cannot lock the orientation, so a touch screen held sideways and short shows "Turn your phone upright to play" (the stall clock keeps running behind it). The page uses a dark colour scheme from the first paint; a blank frame from the browser itself before the page loads cannot be controlled.
 
 **Whose turn.**
 
 - The active player's avatar has a blue ring, and their playground has a blue border.
-- The waiting player's playground has a blue overlay on the dots. The overlay sits on the dots, not on the avatar.
+- The waiting player's playground has a blue overlay on the dots. The overlay sits on the dots, not on the avatar. In Local there is one shared playground, so there is no overlay: the playground has the blue border while a round is live.
 - The countdown and the low-network icon appear on the avatar.
-- A short guide message sits below the playground and above the avatars, saying what to do next (for example "Your turn" or "Pick any dot"). It SHOULD also be exposed as a screen-reader live announcement.
+- The guide bar sits below the playground and above the avatars. It holds a short guide message saying whose turn it is and what to do next, and a row of text links: Leave, and Rematch when available. The message is a screen-reader live announcement. The message box always has room for two lines and the links row is always present, so the playground never changes size. The guide message MUST NOT reveal how many dots are in the sequence, because players must remember it.
 
-**Dot states.** Dim means not tappable. Full white means tappable. Green is a dot being pressed. Tick means a correct replay tap. Plus is the add-phase cue and the mark on a newly added dot. Cross is a wrong tap.
+**Dot states.** Dim means not tappable. Full white means tappable. Green is a dot being pressed. Tick means a correct replay tap. Plus is the add-phase cue and the mark on a newly added dot, which fades from green to white during the handoff. Cross is a wrong tap.
 
-**Colours.** Blue is the brand colour: the "memorydots" title, the avatar ring, the active border, the waiting overlay and clickable text such as Leave and Restart. Green means pressed or correct. Red means the wrongly tapped dot and the loser's ring. Black is the default dark-mode background. White and its shades are the dots. Dark mode is the default; a light-mode toggle is later. Colour is never the only cue: ticks, crosses, plus signs and the crown carry meaning too.
+**Colours.** Blue is the brand colour: the "memorydots" title, the avatar ring, the active border, the waiting overlay and clickable text such as Leave and Rematch, which is also underlined. Green means pressed or correct. Red means the wrongly tapped dot and the loser's ring. Black is the default dark-mode background. White and its shades are the dots. Dark mode is the default; a light-mode toggle is later. Colour is never the only cue: ticks, crosses, plus signs and the crown carry meaning too.
 
-**Result display.** A crown on the winner's avatar and a red ring on the loser's, plus a result message, then the rematch pop-up flow.
+**Result display.** After a wrong tap the board reveals the wrong dot (red cross) and the correct dot (green) for about 2 seconds, then the result message shows for about 2 seconds, then Rematch becomes available as a text link in the guide bar. Other endings skip the reveal. A crown goes on the winner's avatar and a red ring on the loser's; in the shared ending both players get a crown. In Remote and Random the rematch pop-up flow applies (section 6).
 
-**Screens.** A single-page app with seamless components, not separate page loads: Landing (mode selection), Learn Rules, Waiting (Remote link or Random search), Game, Result overlay, Leave dialog, and the messages Room full, Expired link and Offline. The Learn Rules page is separate, written with images, in English.
+**Message wording \[O\].** Current wording, to be settled after playtests: "Add an opponent to start"; "Player 1's turn: tap the dots in order"; "Player 1's turn: pick any dot"; "Player 1 added a dot"; "Wrong tap"; "Player 1 wins: Player 2 tapped the wrong dot" (or "ran out of time", or "left"); "Perfect Recall – both players win". In Remote, Random and Bot the local player's turn would read "Your turn".
+
+**Screens.** A single-page app with seamless components, not separate page loads: the landing board, Learn Rules, Waiting (Remote link or Random search), Game, Result overlay, Leave dialog, and the messages Room full, Expired link and Offline. The Learn Rules page is separate, written with images, in English.
 
 **Language \[D\].** English only. The rules page may get more languages later.
 
 **Accessibility \[D\].** Large tap targets and text, strong contrast, colour-blind-safe cues, short screen-reader announcements for turn changes and the add phase, and reduced-motion support.
+
+**Accessibility boundary for the MVP \[D\].** Keyboard navigation, focus management and spoken dot positions are post-MVP. memorydots is a primarily visual, spatial game, and non-visual play is better served by a separate audio-first game than by a retrofit. The MVP's screen-reader support is the live guide message. Pinch-zoom is left enabled; see open item 11.
 
 ## 9. Architecture and stack
 
 **Stack \[D\].**
 
 - **Client:** Next.js, deployed on Vercel, styled with Tailwind. React Native is a possible later step.
-- **Real-time server:** Colyseus, deployed on Render, kept behind a thin transport interface so the real-time provider can be swapped. Socket.io and Firebase were considered. Firebase Cloud Functions need the pay-as-you-go Blaze plan, which conflicts with a zero-cost goal.
+- **Real-time server:** Colyseus, deployed on Render, kept behind a thin transport interface so the real-time provider can be swapped. Socket.io and Firebase were considered. Firebase Cloud Functions need the pay-as-you-go Blaze plan, which conflicts with a zero-cost goal. **Under review \[O\]:** the owner now prefers building a thin custom server (for example on the `ws` library) if that is feasible, and would use Colyseus only if it is easy and free. Decide when building Remote; either way it stays behind the transport interface.
 - **Persistence:** none in the MVP. Halls, rooms and scoreboards live in server memory. A database comes later, with auth and telemetry.
 - **Tools:** the repo on GitHub is the source of truth. Development uses VS Code with Copilot Agent and other LLMs. Design lives in Figma.
 
@@ -177,12 +188,16 @@ The design file is in Figma and is still incomplete. This section records the be
 - Outputs: the new state, or a loss with its reason.
 - It owns the sequence array, the phase (replay or add), the tap position, the turn, and the result.
 
+**Repo layout \[D\].** An npm workspaces monorepo: `packages/engine` (the shared rules), `apps/web` (Next.js), `apps/server` (Remote and Random) and `apps/cli` (a terminal adapter over the engine). The engine is never deployed on its own: each app bundles it at build time from the same commit.
+
+**Game transport \[D\].** The UI talks to a `GameTransport` and never runs the rules itself: `send(event)`, `rematch()`, `onState(callback)`, `getSnapshot()` and `close()`. A snapshot carries the config, the engine state, the last outcome, the stall clock times, the last tap, the handoff and the round number. Local and Bot use an in-browser `LocalTransport`, which also keeps the stall clock and the handoff pause. Remote and Random will use a network implementation, where the server keeps them, so the UI is the same in every mode.
+
 **Authority \[D\].** In Remote and Random the server decides everything: it holds the array, validates taps, keeps the stall clock and declares the result. Clients send intents and render the state they receive.
 
 **Hosting limits (verified 2026-11-10).**
 
 - A free Render web service spins down after 15 minutes without inbound traffic (WebSocket messages count), takes about a minute to spin back up, and may be restarted at any time. So all server state is disposable, and a restart can end a live match. The owner accepts this for the MVP.
-- The landing page SHOULD ping the server on load to wake it early, and show "Waking the server, about a minute" if it is still starting.
+- The landing board SHOULD ping the server on load to wake it early, and show "Waking the server, about a minute" if it is still starting.
 
 **Known scaffold issue.** Two players ended up in one Colyseus room from a single browser tab because the connect effect ran twice. This is most likely React Strict Mode running effects twice in development. The client MUST clean up its connection in the effect cleanup, and treat the connection as a single owned resource. The web package currently lists both `@colyseus/sdk` and the older `colyseus.js`; only one should remain.
 
@@ -219,6 +234,8 @@ The design file is in Figma and is still incomplete. This section records the be
 - More levels with a new playground, possibly other dot shapes such as a star.
 - Three hearts instead of instant loss.
 - A sound for each dot.
+- Keyboard navigation and focus management (arrow keys between dots, focus returning after dialogs), and spoken dot positions.
+- A separate audio-first game for non-visual play.
 - A bot with a smarter dot-choice heuristic: avoid dots adjacent to the last dot or aligned with the last two, prefer jumps, and keep some randomness. It is a hypothesis to test with real players.
 - A light-mode toggle.
 - A personal-best display and a warm-up grid were considered and declined for now.
@@ -246,11 +263,13 @@ These are not blockers. Settle each while building, and record the answer in `do
 2. **Hall cap scope \[O\].** Is the cap of 10 total, or 10 each for Remote and Random? What does a player see when the cap is reached? Suggested: a "servers are busy, try again soon" message, which is not yet in the screen list.
 3. **Link expiry length \[O\].** 30 seconds for an unjoined Remote link is tight when the link is sent through a messaging app. Tune it after the first real test.
 4. **Random's logo \[O\].** The decision is that Random keeps R with its name written under the avatar, because M for "Match" is ambiguous. Confirm.
-5. **Rematch in Local and Bot \[O\].** The pop-up flow is specified for Remote and Random. Assumed for Local and Bot: an immediate restart with alternating starter and no approval pop-up. Confirm.
-6. **Shared ending presentation \[O\].** Do both players get a crown, and how does the session scoreboard count it?
-7. **Exact message texts \[O\].** Result messages, the guide message wording and the "waiting for approval" text.
+5. **Rematch in Local and Bot \[O\].** The pop-up flow is specified for Remote and Random. Assumed for Local and Bot: an immediate restart with alternating starter and no approval pop-up. Confirm. Implemented this way in Local.
+6. **Shared ending presentation \[O\].** Do both players get a crown, and how does the session scoreboard count it? Implemented so far: both players get a crown; the scoreboard rule is still open.
+7. **Exact message texts \[O\].** Result messages, the guide message wording and the "waiting for approval" text. The current wording is recorded in section 8.
 8. **Claims policy \[O\].** Confirm the rule in section 1 that the game never claims to prevent or treat dementia.
 9. **Plus-cue refinement \[O\].** The owner wants to develop the add-phase cue further during building.
+10. **Real-time server choice \[O\].** A thin custom server or Colyseus. See section 9.
+11. **Pinch-zoom \[O\].** Currently left enabled. Blocking it would hurt low-vision players and iPhones ignore the setting, but the owner finds zoom unnecessary now that the layout fits the screen. Revisit after playtests with seniors.
 
 ## 14. Decision log (improvements, 2026-11-11)
 
@@ -270,6 +289,18 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 12 | Personal best in the browser | Declined for the MVP, maybe later | Section 11 |
 | 13 | Warm-up grid | Declined: people warm up in a real game | Section 11 |
 | 14 | Repo alignment docs | Accepted | Section 12 |
+
+### Build decisions (up to 2026-12-01)
+
+| # | Decision | Where in this canon |
+| --- | --- | --- |
+| 15 | The landing screen is the board itself, with an empty "Add opponent" slot that opens the opponent list, instead of a separate mode-selection page | Section 8 |
+| 16 | Local players are named Player 1 and Player 2, not You and Local, because two people share one screen | Sections 5, 8 |
+| 17 | A 1-second handoff after a dot is added (new dot fades, adder stays highlighted, board untappable, then the turn transfers), replacing the 3-second flash | Sections 3, 4 |
+| 18 | Leave and Rematch are underlined text links in the guide bar, not separate buttons | Section 8 |
+| 19 | The game fits the visible screen with no scrolling; dots are three quarters of an avatar with whole-cell tap areas; the title shows only on tall screens; portrait only, with a rotate notice | Section 8 |
+| 20 | Keyboard navigation and spoken dot positions are post-MVP; non-visual play suits a separate audio-first game | Sections 8, 11 |
+| 21 | Real-time server: a thin custom server is preferred if feasible, Colyseus otherwise | Section 9 |
 
 ## Appendix A: answers to the five open questions
 
