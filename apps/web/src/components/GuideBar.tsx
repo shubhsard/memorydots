@@ -12,10 +12,10 @@ export default function GuideBar({ message, children }: GuideBarProps) {
     return (
         <div className="text-center">
             {/* role="status" makes this a polite live region, so screen readers announce each change. */}
-            <p role="status" className="flex min-h-12 items-center justify-center leading-6">
+            <p role="status" className="flex min-h-12 items-center justify-center text-lg leading-6">
                 {message}
             </p>
-            <div className="flex min-h-9 items-center justify-center gap-6">{children}</div>
+            <div className="flex min-h-10 items-center justify-center gap-6">{children}</div>
         </div>
     );
 }

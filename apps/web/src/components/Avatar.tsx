@@ -14,10 +14,10 @@ interface AvatarProps {
 // in words, and the crown is a symbol, so colour is never the only cue.
 export default function Avatar({ logo, name, active, countdown = null, outcome = null }: AvatarProps) {
   const ring =
-    outcome === "loser" ? "ring-4 ring-red-600" : active ? "ring-4 ring-blue-500" : "ring-2 ring-white/20";
+    outcome === "loser" ? "ring-4 ring-red-600" : active ? "ring-4 ring-blue-500" : "ring-2 ring-white/40";
 
   return (
-    <div className="flex w-24 flex-col items-center gap-1" aria-current={active ? "true" : undefined}>
+    <div className="flex w-28 flex-col items-center gap-1" aria-current={active ? "true" : undefined}>
       <div className="relative">
         {outcome === "winner" && (
           <span aria-hidden="true" className="absolute -top-5 left-1/2 -translate-x-1/2 text-2xl">
@@ -33,13 +33,13 @@ export default function Avatar({ logo, name, active, countdown = null, outcome =
         {countdown !== null && (
           <span
             aria-hidden="true"
-            className="absolute -right-2 -top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-white px-1 text-sm font-bold text-black"
+            className="absolute -right-2 -top-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-1 text-base font-bold text-black"
           >
             {countdown}
           </span>
         )}
       </div>
-      <span className={active ? "text-sm font-semibold" : "text-sm text-white/70"}>{name}</span>
+      <span className={active ? "text-base font-semibold" : "text-base text-white/70"}>{name}</span>
       {outcome === "winner" && <span className="sr-only">Winner</span>}
       {outcome === "loser" && <span className="sr-only">Lost</span>}
     </div>

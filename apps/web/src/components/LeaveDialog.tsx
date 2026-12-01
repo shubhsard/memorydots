@@ -24,18 +24,18 @@ export default function LeaveDialog({ onLeave, onStay }: LeaveDialogProps) {
             onClose={onStay}
             className="m-auto w-[min(90vw,22rem)] rounded-2xl bg-neutral-900 p-6 text-white backdrop:bg-black/60 backdrop:backdrop-blur-sm"
         >
-            <h2 id="leave-title" className="text-lg font-semibold">
+            <h2 id="leave-title" className="text-xl font-semibold">
                 Leave the game?
             </h2>
-            <p className="mt-2 text-sm text-white/70">Leaving counts as a loss.</p>
+            <p className="mt-2 text-base text-white/70">Leaving counts as a loss.</p>
             <div className="mt-6 flex items-center justify-end gap-4">
-                <button type="button" onClick={onStay} className="text-blue-500">
+                <button type="button" onClick={onStay} className="px-2 py-2 text-lg text-blue-400 underline underline-offset-4">
                     Stay
                 </button>
                 <button
                     type="button"
                     onClick={onLeave}
-                    className="rounded bg-blue-500 px-4 py-2 font-semibold text-white"
+                    className="rounded bg-blue-600 px-5 py-2.5 text-lg font-semibold text-white"
                 >
                     Leave
                 </button>

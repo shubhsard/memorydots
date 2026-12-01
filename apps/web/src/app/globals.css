@@ -104,3 +104,9 @@ button {
     animation: none;
   }
 }
+
+/* A clear focus ring on the dark background. */
+:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}

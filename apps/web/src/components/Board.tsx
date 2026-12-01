@@ -4,7 +4,7 @@ import type { DotMark, DotTone, DotView } from "../game/boardModel";
 
 const TONE: Record<DotTone, string> = {
     idle: "bg-white text-black",
-    dim: "bg-white/25 text-white",
+    dim: "bg-white/40 text-white",
     green: "bg-green-500 text-black",
     red: "bg-red-600 text-white",
 };
@@ -39,7 +39,7 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                 >
                     <span
                         className={[
-                            "flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-colors",
+                            "flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-colors motion-reduce:transition-none",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
                             view.tappable ? "group-active:bg-green-500" : "",

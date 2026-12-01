@@ -26,7 +26,7 @@ export default function OpponentDialog({ onChoose, onClose }: OpponentDialogProp
             onClose={onClose}
             className="m-auto w-[min(90vw,22rem)] rounded-2xl bg-neutral-900 p-6 text-white backdrop:bg-black/60 backdrop:backdrop-blur-sm"
         >
-            <h2 id="opponent-title" className="text-lg font-semibold">
+            <h2 id="opponent-title" className="text-xl font-semibold">
                 Choose an opponent
             </h2>
             <ul className="mt-4 space-y-2">
@@ -35,16 +35,16 @@ export default function OpponentDialog({ onChoose, onClose }: OpponentDialogProp
                         <button
                             type="button"
                             onClick={() => onChoose(option.kind)}
-                            className="w-full rounded-xl bg-white/10 px-4 py-3 text-left"
+                            className="w-full rounded-xl border border-white/40 bg-white/10 px-4 py-3 text-left"
                         >
-                            <span className="block font-semibold">{option.title}</span>
-                            <span className="block text-sm text-white/70">{option.description}</span>
+                            <span className="block text-lg font-semibold">{option.title}</span>
+                            <span className="block text-base text-white/70">{option.description}</span>
                         </button>
                     </li>
                 ))}
             </ul>
             <div className="mt-4 text-right">
-                <button type="button" onClick={onClose} className="text-blue-500">
+                <button type="button" onClick={onClose} className="px-2 py-2 text-lg text-blue-400 underline underline-offset-4">
                     Cancel
                 </button>
             </div>
