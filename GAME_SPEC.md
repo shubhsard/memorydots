@@ -169,7 +169,7 @@ The design file is in Figma and is still incomplete. This section records the be
 
 **Accessibility \[D\].** Large tap targets and text, strong contrast, colour-blind-safe cues, short screen-reader announcements for turn changes and the add phase, and reduced-motion support.
 
-**Accessibility boundary for the MVP \[D\].** Keyboard navigation, focus management and spoken dot positions are post-MVP. memorydots is a primarily visual, spatial game, and non-visual play is better served by a separate audio-first game than by a retrofit. The MVP's screen-reader support is the live guide message. Pinch-zoom is left enabled; see open item 11.
+**Accessibility boundary for the MVP \[D\].** Keyboard navigation, focus management and spoken dot positions are post-MVP. memorydots is a primarily visual, spatial game, and non-visual play is better served by a separate audio-first game than by a retrofit. The MVP's screen-reader support is the live guide message. Pinch-zoom is blocked in the viewport settings by the owner's choice: if a screen is too short to tap comfortably, a smaller grid level is the intended answer, not zoom; see open item 11.
 
 **Readability \[D\].** Text meets 4.5:1 contrast and dots, rings and borders meet 3:1 against their background. Small text links use a lighter blue (about 8:1 on black); the brand blue is kept for the title, rings and borders. Dimmed dots are white at 40% (about 3.7:1) and the inactive avatar ring matches. The Leave confirm button is white on a darker blue. The guide message is 18 px, labels are at least 16 px, links are 18 px in a 40 px tall row, and focus rings are 3 px white. Motion (the colour transition and the handoff fade) switches off under "reduce motion".
 
@@ -238,6 +238,8 @@ The design file is in Figma and is still incomplete. This section records the be
 - A sound for each dot.
 - Keyboard navigation and focus management (arrow keys between dots, focus returning after dialogs), and spoken dot positions.
 - A separate audio-first game for non-visual play.
+- A reach marker: show how many of the 25 dots a round reached (for example "Reached 14 of 25") under the result message, as a way to see how well a round went and a number to beat on the rematch. It matters most in Bot mode, where it can become a personal best.
+- A 4x4 level with bigger dots and more room, for short screens, as part of the multiple-levels work.
 - A bot with a smarter dot-choice heuristic: avoid dots adjacent to the last dot or aligned with the last two, prefer jumps, and keep some randomness. It is a hypothesis to test with real players.
 - A light-mode toggle.
 - A personal-best display and a warm-up grid were considered and declined for now.
@@ -271,7 +273,7 @@ These are not blockers. Settle each while building, and record the answer in `do
 8. **Claims policy \[O\].** Confirm the rule in section 1 that the game never claims to prevent or treat dementia.
 9. **Plus-cue refinement \[O\].** The owner wants to develop the add-phase cue further during building.
 10. **Real-time server choice \[O\].** A thin custom server or Colyseus. See section 9.
-11. **Pinch-zoom \[O\].** Currently left enabled. Blocking it would hurt low-vision players and iPhones ignore the setting, but the owner finds zoom unnecessary now that the layout fits the screen. Revisit after playtests with seniors.
+11. **Pinch-zoom \[O\].** Blocked for now (the owner finds zoom unnecessary now that the layout fits the screen, and zooming would only complicate tapping). The cost is known: Lighthouse accessibility drops from 100 to 93, blocking zoom limits low-vision players, and iPhones ignore the setting anyway. Revisit at the final Lighthouse round, and when levels arrive, since a 4x4 level is the intended answer for short screens.
 
 ## 14. Decision log (improvements, 2026-11-11)
 
@@ -304,6 +306,7 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 20 | Keyboard navigation and spoken dot positions are post-MVP; non-visual play suits a separate audio-first game | Sections 8, 11 |
 | 21 | Real-time server: a thin custom server is preferred if feasible, Colyseus otherwise | Section 9 |
 | 22 | Contrast pass: dimmed dots and inactive rings lifted to 3:1, small links lightened, text enlarged | Section 8 |
+| 23 | Pinch-zoom stays blocked for now, at the cost of the Lighthouse accessibility score (93); a smaller-grid level is preferred over zoom for short screens; revisit at the final Lighthouse round | Section 8, open item 11 |
 
 ## Appendix A: answers to the five open questions
 
