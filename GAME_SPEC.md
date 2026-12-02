@@ -171,6 +171,8 @@ The design file is in Figma and is still incomplete. This section records the be
 
 **Accessibility boundary for the MVP \[D\].** Keyboard navigation, focus management and spoken dot positions are post-MVP. memorydots is a primarily visual, spatial game, and non-visual play is better served by a separate audio-first game than by a retrofit. The MVP's screen-reader support is the live guide message. Pinch-zoom is left enabled; see open item 11.
 
+**Readability \[D\].** Text meets 4.5:1 contrast and dots, rings and borders meet 3:1 against their background. Small text links use a lighter blue (about 8:1 on black); the brand blue is kept for the title, rings and borders. Dimmed dots are white at 40% (about 3.7:1) and the inactive avatar ring matches. The Leave confirm button is white on a darker blue. The guide message is 18 px, labels are at least 16 px, links are 18 px in a 40 px tall row, and focus rings are 3 px white. Motion (the colour transition and the handoff fade) switches off under "reduce motion".
+
 ## 9. Architecture and stack
 
 **Stack \[D\].**
@@ -301,6 +303,7 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 19 | The game fits the visible screen with no scrolling; dots are three quarters of an avatar with whole-cell tap areas; the title shows only on tall screens; portrait only, with a rotate notice | Section 8 |
 | 20 | Keyboard navigation and spoken dot positions are post-MVP; non-visual play suits a separate audio-first game | Sections 8, 11 |
 | 21 | Real-time server: a thin custom server is preferred if feasible, Colyseus otherwise | Section 9 |
+| 22 | Contrast pass: dimmed dots and inactive rings lifted to 3:1, small links lightened, text enlarged | Section 8 |
 
 ## Appendix A: answers to the five open questions
 
