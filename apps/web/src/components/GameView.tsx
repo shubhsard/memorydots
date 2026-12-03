@@ -5,6 +5,7 @@ import { getColumns } from "../game/boardModel";
 import { guideMessage } from "../game/guide";
 import type { PlayerInfo } from "../game/guide";
 import { avatarOutcome, resultMessage } from "../game/result";
+import { reachMessage } from "../game/reach";
 import type { GameTransport } from "../game/transport";
 import { displayedActivePlayer } from "../game/turn";
 import { useCountdown } from "../game/useCountdown";
@@ -51,6 +52,8 @@ export default function GameView({ transport, players, me, onLeave }: GameViewPr
         resultDeclared && state.result !== null
             ? resultMessage(state.result, players)
             : guideMessage(snapshot, players);
+    // "Reached 14 of 25" sits under the result message, and only once the result is declared.
+    const detail = resultDeclared ? reachMessage(snapshot) : null;
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -64,7 +67,7 @@ export default function GameView({ transport, players, me, onLeave }: GameViewPr
             </BoardArea>
 
             {/* Leaving counts as a loss; in Local and Bot mode it returns to the empty board. */}
-            <GuideBar message={message}>
+            <GuideBar message={message} detail={detail}>
                 {stage === "rematch" && <TextButton onClick={rematch}>Rematch</TextButton>}
                 <TextButton onClick={() => setConfirmingLeave(true)}>Leave</TextButton>
             </GuideBar>
