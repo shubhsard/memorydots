@@ -1,3 +1,4 @@
+import { TURN_FADE_MS } from "../game/config";
 import type { AvatarOutcome } from "../game/result";
 
 interface AvatarProps {
@@ -25,7 +26,8 @@ export default function Avatar({ logo, name, active, countdown = null, outcome =
           </span>
         )}
         <div
-          className={`flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-xl font-bold ${ring}`}
+          className={`flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-xl font-bold transition-shadow motion-reduce:transition-none ${ring}`}
+          style={{ transitionDuration: `${TURN_FADE_MS}ms` }}
           aria-hidden="true"
         >
           {logo}

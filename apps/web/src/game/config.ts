@@ -40,3 +40,6 @@ export const BOT_PLAYER_INDEX = 1;
 // The bot taps with a delay of 1 s plus a random 0 to 2 s (spec section 4), for every tap it makes.
 export const BOT_DELAY_BASE_MS = 1_000;
 export const BOT_DELAY_JITTER_MS = 2_000;
+
+// How long the blue border, the waiting overlay and the avatar rings take to fade when the turn changes.
+export const TURN_FADE_MS = 300;
