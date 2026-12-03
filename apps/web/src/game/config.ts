@@ -26,3 +26,17 @@ export const LOCAL_PLAYERS: PlayerInfo[] = [
   { name: "Player 1", logo: "1", turnLabel: "Player 1's turn", winLabel: "Player 1 wins" },
   { name: "Player 2", logo: "2", turnLabel: "Player 2's turn", winLabel: "Player 2 wins" },
 ];
+
+// Bot mode: one human against a bot that never forgets. The human is the creator: on the left,
+// first to play in round 1 (the starter alternates after that). Engine player 0 is the human,
+// player 1 is the bot.
+export const BOT_PLAYERS: PlayerInfo[] = [
+  YOU,
+  { name: "Bot", logo: "B", turnLabel: "Bot's turn", winLabel: "Bot wins" },
+];
+export const BOT_HUMAN_INDEX = 0;
+export const BOT_PLAYER_INDEX = 1;
+
+// The bot taps with a delay of 1 s plus a random 0 to 2 s (spec section 4), for every tap it makes.
+export const BOT_DELAY_BASE_MS = 1_000;
+export const BOT_DELAY_JITTER_MS = 2_000;
