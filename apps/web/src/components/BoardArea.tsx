@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
 interface BoardAreaProps {
-    /** True while a round is live: the playground gets the blue border. */
+    /** True while it is this screen's turn (or a shared screen's live round): the blue border. */
     active?: boolean;
+    /** True while this screen's player waits for the other: a blue overlay on the dots. */
+    waiting?: boolean;
     children: ReactNode;
 }
 
@@ -10,15 +12,22 @@ interface BoardAreaProps {
 // largest square that fits both that height and the width (cqw/cqh are the size of this area),
 // capped at 20rem so the dots stay close together. The page therefore never needs to scroll.
 // min-h-60 is a floor: on an extremely short screen the page scrolls rather than shrinking the board further.
-export default function BoardArea({ active = false, children }: BoardAreaProps) {
+export default function BoardArea({ active = false, waiting = false, children }: BoardAreaProps) {
     return (
         <div className="min-h-60 flex-1 [container-type:size]">
             <div className="flex h-full items-center justify-center">
                 <div
-                    className={`rounded-2xl border-2 p-1.5 ${active ? "border-blue-500" : "border-transparent"}`}
+                    className={`relative rounded-2xl border-2 p-1.5 ${active ? "border-blue-500" : "border-transparent"}`}
                     style={{ width: "min(100cqw, 100cqh, 20rem)" }}
                 >
                     {children}
+                    {/* Only a tint: the guide message names whose turn it is, so colour is not the only cue. */}
+                    {waiting && (
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-2xl bg-blue-500/30"
+                        />
+                    )}
                 </div>
             </div>
         </div>

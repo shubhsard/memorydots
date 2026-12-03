@@ -1,0 +1,82 @@
+import { describe, expect, test } from "vitest";
+import type { GameEvent } from "@memorydots/engine";
+import { LOCAL_CONFIG } from "./config";
+import { snapshotAfter as run } from "./testSupport";
+import { playgroundState, viewerDotViews } from "./viewer";
+import type { Snapshot } from "./transport";
+
+const tap = (player: number, dot: number): GameEvent => ({ type: "tap", player, dot });
+const tappableCount = (s: Snapshot, me: number | null) => viewerDotViews(s, me).filter((v) => v.tappable).length;
+const withHandoff = (s: Snapshot, fromPlayer: number, dot: number): Snapshot => ({
+    ...s,
+    handoff: { fromPlayer, dot, endsAt: 0 },
+});
+
+describe("viewerDotViews", () => {
+    test("a shared screen (me = null) is the plain board", () => {
+        const s = run(LOCAL_CONFIG, [tap(0, 3)]);
+        expect(tappableCount(s, null)).toBe(25);
+    });
+
+    test("on my turn every dot that can be tapped is tappable", () => {
+        const s = run(LOCAL_CONFIG, []); // player 0 adds the first dot
+        expect(tappableCount(s, 0)).toBe(25);
+    });
+
+    test("on the other player's turn nothing is tappable, but the marks are still shown", () => {
+        const s = run(LOCAL_CONFIG, []); // player 0's turn, viewed by player 1
+        const views = viewerDotViews(s, 1);
+        expect(views.some((v) => v.tappable)).toBe(false);
+        expect(views.every((v) => v.mark === "plus" && v.tone === "idle")).toBe(true);
+    });
+
+    test("the waiting player sees the active player's replay taps tick off live", () => {
+        // Player 0 added dot 3; player 1 is replaying it, viewed by player 0.
+        const before = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3)]), 0);
+        expect(before[3].mark).toBe("none");
+
+        // Player 1 has replayed dot 3 and now adds; player 0 watches.
+        const after = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), 0);
+        expect(after[3]).toEqual({ dot: 3, tone: "dim", mark: "tick", tappable: false });
+        expect(after[5]).toEqual({ dot: 5, tone: "idle", mark: "plus", tappable: false });
+    });
+
+    test("during a handoff nobody can tap, whoever is viewing", () => {
+        const s = withHandoff(run(LOCAL_CONFIG, [tap(0, 3)]), 0, 3);
+        expect(tappableCount(s, 0)).toBe(0);
+        expect(tappableCount(s, 1)).toBe(0);
+        expect(tappableCount(s, null)).toBe(0);
+    });
+
+    test("once the round has ended nothing is tappable", () => {
+        const s = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]); // wrong tap
+        expect(tappableCount(s, 0)).toBe(0);
+        expect(tappableCount(s, 1)).toBe(0);
+    });
+});
+
+describe("playgroundState", () => {
+    test("a shared screen has the border while the round is live and nothing after", () => {
+        expect(playgroundState(run(LOCAL_CONFIG, []), null)).toEqual({ active: true, waiting: false });
+        expect(playgroundState(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]), null)).toEqual({ active: false, waiting: false });
+    });
+
+    test("my turn: the border; the other player's turn: the overlay", () => {
+        const mine = run(LOCAL_CONFIG, []);
+        expect(playgroundState(mine, 0)).toEqual({ active: true, waiting: false });
+        expect(playgroundState(mine, 1)).toEqual({ active: false, waiting: true });
+    });
+
+    test("the handoff keeps the adder's border for a moment", () => {
+        // Player 0 just added dot 3: the engine has passed the turn, the screen has not yet.
+        const s = withHandoff(run(LOCAL_CONFIG, [tap(0, 3)]), 0, 3);
+        expect(playgroundState(s, 0)).toEqual({ active: true, waiting: false });
+        expect(playgroundState(s, 1)).toEqual({ active: false, waiting: true });
+    });
+
+    test("once the round has ended neither the border nor the overlay shows", () => {
+        const s = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]);
+        expect(playgroundState(s, 0)).toEqual({ active: false, waiting: false });
+        expect(playgroundState(s, 1)).toEqual({ active: false, waiting: false });
+    });
+});
