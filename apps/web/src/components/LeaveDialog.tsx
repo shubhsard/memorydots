@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useModalDialog } from "./useModalDialog";
 
 interface LeaveDialogProps {
     onLeave: () => void;
@@ -10,16 +10,12 @@ interface LeaveDialogProps {
 // A native modal <dialog>: the browser handles the focus trap, Escape, and inert background.
 // Render it only while it should be open; Escape counts as "Stay".
 export default function LeaveDialog({ onLeave, onStay }: LeaveDialogProps) {
-    const ref = useRef<HTMLDialogElement>(null);
-
-    useEffect(() => {
-        const dialog = ref.current;
-        if (dialog && !dialog.open) dialog.showModal();
-    }, []);
+    const ref = useModalDialog();
 
     return (
         <dialog
             ref={ref}
+            tabIndex={-1}
             aria-labelledby="leave-title"
             onClose={onStay}
             className="m-auto w-[min(90vw,22rem)] rounded-2xl bg-neutral-900 p-6 text-white backdrop:bg-black/60 backdrop:backdrop-blur-sm"

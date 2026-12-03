@@ -110,3 +110,9 @@ button {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
 }
+
+/* A dialog takes the first focus itself, so no option inside looks preselected. It is a container,
+   not a control, so it needs no ring (the controls inside keep theirs). */
+dialog:focus-visible {
+  outline: none;
+}

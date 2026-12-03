@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { OPPONENT_OPTIONS } from "../game/opponents";
 import type { OpponentKind } from "../game/opponents";
+import { useModalDialog } from "./useModalDialog";
 
 interface OpponentDialogProps {
     onChoose: (kind: OpponentKind) => void;
@@ -10,18 +10,14 @@ interface OpponentDialogProps {
 }
 
 // A native modal <dialog> listing the opponents: the browser handles the focus trap and Escape.
-// Render it only while it should be open.
+// Render it only while it should be open. Every option looks the same: none is preselected.
 export default function OpponentDialog({ onChoose, onClose }: OpponentDialogProps) {
-    const ref = useRef<HTMLDialogElement>(null);
-
-    useEffect(() => {
-        const dialog = ref.current;
-        if (dialog && !dialog.open) dialog.showModal();
-    }, []);
+    const ref = useModalDialog();
 
     return (
         <dialog
             ref={ref}
+            tabIndex={-1}
             aria-labelledby="opponent-title"
             onClose={onClose}
             className="m-auto w-[min(90vw,22rem)] rounded-2xl bg-neutral-900 p-6 text-white backdrop:bg-black/60 backdrop:backdrop-blur-sm"
@@ -35,7 +31,7 @@ export default function OpponentDialog({ onChoose, onClose }: OpponentDialogProp
                         <button
                             type="button"
                             onClick={() => onChoose(option.kind)}
-                            className="w-full rounded-xl border border-white/40 bg-white/10 px-4 py-3 text-left"
+                            className="w-full rounded-xl border border-white/40 bg-white/10 px-4 py-3 text-left transition-colors hover:bg-white/15 active:bg-white/25 motion-reduce:transition-none"
                         >
                             <span className="block text-lg font-semibold">{option.title}</span>
                             <span className="block text-base text-white/70">{option.description}</span>
