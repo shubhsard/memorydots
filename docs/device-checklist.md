@@ -1,39 +1,38 @@
-# Device checklist
+# Bot mode: device checklist (v0.2.0)
 
-Run this on a real phone (and again on a second, different phone) before tagging a release.
-Open the live Vercel URL in a fresh tab. Two people are needed for the play steps.
+Run on a real phone (your smallest one) and once on desktop. Tick each line.
 
-Record: device, OS version, browser, date, and anything that looked wrong.
+## Opening and layout
+- [ ] The empty board's Add opponent list shows Local and Bot.
+- [ ] Nothing scrolls on the landing board, in a Bot game, or at the result, and zoom is still blocked.
+- [ ] The board is the same size on the landing board, mid-game and at the result (the reach line is reserved, so it must not jump).
+- [ ] On the smallest phone the board is still comfortably tappable. If the extra reach line made it too small, note the phone and screen size.
 
-## First load and fit
-- [ ] The tab title reads "memorydots".
-- [ ] Only a brief browser-made white frame at most while loading; the page itself is black.
-- [ ] Portrait: the whole game (board, guide message, links, both avatars) is visible with no scrolling.
-- [ ] Nothing is hidden behind the notch or the bottom bar.
-- [ ] The title shows on a tall phone and is hidden on a short one.
-- [ ] Rotate sideways: "Turn your phone upright to play" fills the screen. Rotate back: the game is as it was.
+## Local mode is unchanged
+- [ ] One blue border follows the active player, there is no blue tint, and both players tap as before.
+- [ ] A round ends with "Reached N of 25" under the result message, and the rematch alternates the starter.
 
-## Landing board
-- [ ] The dots are dim and cannot be tapped. The guide says "Add an opponent to start".
-- [ ] Tapping "Add opponent" opens the list. Cancel closes it.
-- [ ] Choosing Local starts the game, and the left avatar becomes Player 1.
+## Bot mode: your turn
+- [ ] You start round 1 with the blue border on the board. Add a dot.
+- [ ] After the 1 s handoff the border goes and a blue tint covers the dots.
 
-## Playing (two people)
-- [ ] Player 1 adds a dot: it flashes green and fades over about a second, Player 1 stays highlighted, then Player 2 becomes active.
-- [ ] Tapping during that second does nothing.
-- [ ] Player 2 replays correctly (ticks appear and dim), then adds a dot.
-- [ ] The guide message never says how many dots there are.
-- [ ] A wrong tap: red cross on the tapped dot, green on the right dot, "Wrong tap", then the result, then the Rematch link.
-- [ ] The winner has a crown and the loser a red ring.
-- [ ] Rematch starts a new round with the other player going first.
-- [ ] Do nothing for 10 seconds: a number counts down on the active avatar. At 0 that player loses.
+## Bot mode: the bot's turn
+- [ ] Tapping the board does nothing, and the message reads "Bot's turn: ...".
+- [ ] The bot's replay ticks off dot by dot, roughly 1 to 3 s per tap, then it adds one dot (it never repeats a dot).
+- [ ] After its dot there is the usual 1 s handoff, then the tint goes and the border returns.
+- [ ] Rapid tapping during the bot's turn does not slow the bot down or break anything.
+
+## Ending a round
+- [ ] A wrong tap reveals the right dot, then "Bot wins: You tapped the wrong dot" and "Reached N of 25" appear together, then Rematch.
+- [ ] N matches the number of dots on the board when you slipped.
+- [ ] Letting the 20 s clock run out gives "Bot wins: You ran out of time" with a reach line.
+- [ ] Rematch starts round 2 and the bot adds the first dot; the round after that, you start again.
+- [ ] Reaching 25 of 25 (Perfect Recall, both players win) shows "Reached 25 of 25". Optional: very long to test.
 
 ## Leaving
-- [ ] Leave opens the confirmation. Stay keeps the game. Leave returns to the empty board.
+- [ ] Leave, then confirm: back to the empty board. Start a new Bot game: no stray taps from the old one.
+- [ ] Leave while the bot is mid-replay: no taps arrive afterwards.
+- [ ] Switch to another tab during the bot's turn and back: the game continues normally.
 
-## Touch and readability
-- [ ] Tapping dots quickly does not zoom the page, select text, or flash grey.
-- [ ] Dots are easy to hit, including when the tap lands slightly off-centre.
-- [ ] The guide message and links are readable at arm's length.
-- [ ] Dim dots and ticks are clearly visible against the black.
-- [ ] With the phone in light mode there is no white strip at the edges.
+## Known gaps (decision 29)
+- Bot taps appear as a tick at once, with no green "pressed" moment.

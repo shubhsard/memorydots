@@ -3,7 +3,7 @@
 A two-player memory and focus game on a 5x5 grid of dots. Players take turns replaying a growing
 sequence of dots in order, then add one new dot. The first player to forget loses.
 
-**Status:** Local mode (two players, one device) is playable. Bot, Remote and Random modes are next.
+**Status:** Local mode (two players, one device) and Bot mode (you against a bot that never forgets) are playable. Remote and Random modes are next.
 Live site: add the Vercel URL here.
 
 The rules, modes and design decisions live in [GAME_SPEC.md](./GAME_SPEC.md), the single source of truth.
@@ -21,7 +21,7 @@ The rules, modes and design decisions live in [GAME_SPEC.md](./GAME_SPEC.md), th
 packages/
   engine/   pure game rules (types, applyEvent, tests); no framework code
 apps/
-  web/      Next.js app: the board, Local mode, and later Bot, Learn and the Remote client
+  web/      Next.js app: the board, Local and Bot modes, and later Learn and the Remote client
   server/   game server for Remote and Random modes (not built yet)
   cli/      terminal adapter over the engine
 docs/       checklists and notes
@@ -49,4 +49,3 @@ npm start -w @memorydots/cli         # play in the terminal
 
 Test files are excluded from the web production build, and each workspace declares the
 dependencies it imports (Vercel does not rely on root-level dev dependencies).
-

@@ -94,7 +94,7 @@ All values below are configuration constants, not hard-coded numbers, so they ca
 
 ## 5. The four modes \[D\]
 
-All four modes ship in the MVP. They share one mode-agnostic abstraction and one rules implementation. A mode differs only in where the other player's input comes from. Build order: Local, then Remote, then Random, then Bot.
+All four modes ship in the MVP. They share one mode-agnostic abstraction and one rules implementation. A mode differs only in where the other player's input comes from. Build order: Local, then Bot, then Remote, then Random (decision 24).
 
 **Local.** Two people share one screen, so neither is "You": the creator is **Player 1** (logo 1) on the left and goes first, and the other player is **Player 2** (logo 2) on the right. No link is needed: choosing Local from the opponent list on the landing board starts the game with the dots ready. It runs fully on the client, outside the hall cap, and the waiting player watches the live taps, like sitting beside a chess board.
 
@@ -153,7 +153,7 @@ The design file is in Figma and is still incomplete. This section records the be
 - The active player's avatar has a blue ring, and their playground has a blue border.
 - The waiting player's playground has a blue overlay on the dots. The overlay sits on the dots, not on the avatar. In Local there is one shared playground, so there is no overlay: the playground has the blue border while a round is live.
 - The countdown and the low-network icon appear on the avatar.
-- The guide bar sits below the playground and above the avatars. It holds a short guide message saying whose turn it is and what to do next, and a row of text links: Leave, and Rematch when available. The message is a screen-reader live announcement. The message box always has room for two lines and the links row is always present, so the playground never changes size. The guide message MUST NOT reveal how many dots are in the sequence, because players must remember it.
+- The guide bar sits below the playground and above the avatars. It holds a short guide message saying whose turn it is and what to do next, and a row of text links: Leave, and Rematch when available. The message is a screen-reader live announcement. The message box always has room for two lines, a quiet detail line under it is always present (it holds the reach marker once a result is declared and is empty otherwise), and the links row is always present, so the playground never changes size. The guide message MUST NOT reveal how many dots are in the sequence, because players must remember it.
 
 **Dot states.** Dim means not tappable. Full white means tappable. Green is a dot being pressed. Tick means a correct replay tap. Plus is the add-phase cue and the mark on a newly added dot, which fades from green to white during the handoff. Cross is a wrong tap.
 
@@ -228,6 +228,7 @@ The design file is in Figma and is still incomplete. This section records the be
 - Web app, mobile-first and good on desktop, no sign-in.
 - Level 1 only, a 5×5 grid, with the grid size kept flexible in code.
 - All four modes: Local, Remote, Random, Bot.
+- A reach marker: under the result message, "Reached N of 25", where N is the number of dots in the sequence when the round ended. It shows in every mode once the result is declared, is never shown while a round is live, and nothing is stored.
 - Stall timers, rematch, session scoreboard, the Learn Rules page, dark mode, and the accessibility basics listed in section 8.
 - Server pre-warm and wake-up message.
 
@@ -238,7 +239,6 @@ The design file is in Figma and is still incomplete. This section records the be
 - A sound for each dot.
 - Keyboard navigation and focus management (arrow keys between dots, focus returning after dialogs), and spoken dot positions.
 - A separate audio-first game for non-visual play.
-- A reach marker: show how many of the 25 dots a round reached (for example "Reached 14 of 25") under the result message, as a way to see how well a round went and a number to beat on the rematch. It matters most in Bot mode, where it can become a personal best.
 - A 4x4 level with bigger dots and more room, for short screens, as part of the multiple-levels work.
 - A bot with a smarter dot-choice heuristic: avoid dots adjacent to the last dot or aligned with the last two, prefer jumps, and keep some randomness. It is a hypothesis to test with real players.
 - A light-mode toggle.
@@ -246,7 +246,7 @@ The design file is in Figma and is still incomplete. This section records the be
 - Accounts, a persistent database and telemetry.
 - A VR idea, and React Native.
 
-**Build order \[D\].** Local, then Remote, then Random, then Bot, all on one mode-agnostic abstraction. First, get a minimal working abstraction running end to end and shape it later.
+**Build order \[D\].** Local, then Bot, then Remote, then Random, all on one mode-agnostic abstraction. Bot moved ahead of Remote because it needs no server, it exercises the transport with a second kind of opponent, and Random's fallback offers a bot (decision 24). First, get a minimal working abstraction running end to end and shape it later.
 
 ## 12. Working agreements for the repo and Copilot \[D\]
 
@@ -267,7 +267,7 @@ These are not blockers. Settle each while building, and record the answer in `do
 2. **Hall cap scope \[O\].** Is the cap of 10 total, or 10 each for Remote and Random? What does a player see when the cap is reached? Suggested: a "servers are busy, try again soon" message, which is not yet in the screen list.
 3. **Link expiry length \[O\].** 30 seconds for an unjoined Remote link is tight when the link is sent through a messaging app. Tune it after the first real test.
 4. **Random's logo \[O\].** The decision is that Random keeps R with its name written under the avatar, because M for "Match" is ambiguous. Confirm.
-5. **Rematch in Local and Bot \[O\].** The pop-up flow is specified for Remote and Random. Assumed for Local and Bot: an immediate restart with alternating starter and no approval pop-up. Confirm. Implemented this way in Local.
+5. **Rematch in Local and Bot \[O\].** The pop-up flow is specified for Remote and Random. Assumed for Local and Bot: an immediate restart with alternating starter and no approval pop-up. Confirm. Implemented this way in Local and Bot.
 6. **Shared ending presentation \[O\].** Do both players get a crown, and how does the session scoreboard count it? Implemented so far: both players get a crown; the scoreboard rule is still open.
 7. **Exact message texts \[O\].** Result messages, the guide message wording and the "waiting for approval" text. The current wording is recorded in section 8.
 8. **Claims policy \[O\].** Confirm the rule in section 1 that the game never claims to prevent or treat dementia.
@@ -307,6 +307,18 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 21 | Real-time server: a thin custom server is preferred if feasible, Colyseus otherwise | Section 9 |
 | 22 | Contrast pass: dimmed dots and inactive rings lifted to 3:1, small links lightened, text enlarged | Section 8 |
 | 23 | Pinch-zoom stays blocked for now, at the cost of the Lighthouse accessibility score (93); a smaller-grid level is preferred over zoom for short screens; revisit at the final Lighthouse round | Section 8, open item 11 |
+
+### Build decisions (2026-12-03, Bot mode)
+
+| # | Decision | Where in this canon |
+| --- | --- | --- |
+| 24 | Build order is Local, Bot, Remote, Random: Bot needs no server, exercises the transport with a second kind of opponent, and Random's fallback offers a bot | Sections 5, 11 |
+| 25 | Bot mode wraps the Local transport: a `BotTransport` plays the second seat, waits 1 s plus a random 0–2 s before every tap (replays and the added dot alike), and never acts during a handoff or after the round ends. Events from the screen addressed to the bot's seat are dropped | Sections 4, 5, 9 |
+| 26 | The reach marker moves from later ideas into the MVP: "Reached N of 25" is the sequence length when the round ended (25 of 25 for Perfect Recall), shown under the result message in every mode once the result is declared. Nothing is stored; the personal-best display stays declined | Sections 8, 11 |
+| 27 | The guide bar keeps a permanent one-line detail row for the reach marker (about 24 px), so the board never resizes when a round ends | Section 8 |
+| 28 | A screen that belongs to one player (Bot, later Remote and Random) sends its taps as that player. On the other player's turn its dots are untappable and a blue overlay tints them; on its own turn it has the blue border. A shared screen (Local) keeps the border only | Section 8 |
+| 29 | Bot taps appear as a tick at once, without the green "pressed" moment the opponent-visibility rule describes; to revisit for Remote, where real press and release events could exist | Section 8 |
+| 30 | \[Planned, not built\] The Learn Rules page gets a bot-vs-bot demo of a short round, reusing the bot transport, alongside or instead of the written rules | Sections 8, 11 |
 
 ## Appendix A: answers to the five open questions
 
