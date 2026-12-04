@@ -1,8 +1,8 @@
 import type { DotId, EngineConfig, GameState } from "@memorydots/engine";
-import { BOT_DELAY_BASE_MS, BOT_DELAY_JITTER_MS } from "./config";
+import { BOT_ADD_PAUSE_MS, BOT_DEFAULT_GAP_MS, BOT_MAX_GAP_MS, BOT_MIN_GAP_MS } from "./config";
 
 // The bot's brain. Pure: no timers, no engine calls, no UI. It only answers two questions:
-// which dot to tap next, and how long to wait before tapping it.
+// which dot to tap next, and how long to wait before tapping it (pacing).
 
 /** Returns a number in [0, 1), like Math.random. Injected so tests can be deterministic. */
 export type Random = () => number;
@@ -37,7 +37,27 @@ export function botNextTap(
     return free[Math.floor(unit(random) * free.length)] ?? null;
 }
 
-/** How long the bot waits before a tap: 1 s plus a random 0 to 2 s, so 1 to 3 s in total. */
-export function botDelayMs(random: Random): number {
-    return BOT_DELAY_BASE_MS + Math.round(unit(random) * BOT_DELAY_JITTER_MS);
+/**
+ * The pace of a player's replay: the median gap between their replay taps, kept within the bot's
+ * limits. `tapTimes` are the times (ms) of their correct replay taps in one turn, oldest first.
+ * The median, not the raw gaps, so one long hesitation does not make the bot look like it is
+ * struggling too. Returns null when there are fewer than two taps, since there is no gap to measure.
+ * The wait before their first tap is not a gap: it includes the time they took to start.
+ */
+export function replayRhythmMs(tapTimes: number[]): number | null {
+    if (tapTimes.length < 2) return null;
+    const gaps: number[] = [];
+    for (let i = 1; i < tapTimes.length; i++) gaps.push(tapTimes[i] - tapTimes[i - 1]);
+    gaps.sort((a, b) => a - b);
+    const middle = Math.floor(gaps.length / 2);
+    const median = gaps.length % 2 === 1 ? gaps[middle] : (gaps[middle - 1] + gaps[middle]) / 2;
+    return Math.min(BOT_MAX_GAP_MS, Math.max(BOT_MIN_GAP_MS, Math.round(median)));
+}
+
+/**
+ * How long the bot waits before its next tap. Replaying: the player's pace (or the default when it
+ * has none yet). Adding its new dot: a fixed, longer pause.
+ */
+export function botTapDelayMs(state: GameState, rhythmMs: number | null): number {
+    return state.phase === "add" ? BOT_ADD_PAUSE_MS : (rhythmMs ?? BOT_DEFAULT_GAP_MS);
 }

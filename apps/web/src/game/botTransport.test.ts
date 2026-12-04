@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { EngineConfig, GameEvent } from "@memorydots/engine";
 import { BotTransport } from "./botTransport";
+import { BOT_ADD_PAUSE_MS, BOT_DEFAULT_GAP_MS, BOT_MAX_GAP_MS, BOT_MIN_GAP_MS } from "./config";
 import { LocalTransport } from "./localTransport";
 import type { Snapshot } from "./transport";
 
 const START = 1_000_000; // fake "now" in epoch ms
 const HANDOFF = 1_000;
 const BOT = 1;
+const GAP = BOT_DEFAULT_GAP_MS;
+const ADD = BOT_ADD_PAUSE_MS;
 
 const config: EngineConfig = {
     levels: [{ levelNumber: 1, levelType: "grid", dotCount: 4 }],
@@ -18,9 +21,8 @@ const config: EngineConfig = {
 const tap = (player: number, dot: number): GameEvent => ({ type: "tap", player, dot });
 const leave = (player: number): GameEvent => ({ type: "leave", player });
 
-// random = 0 gives the shortest wait (1 s) and the lowest free dot; 0.5 gives a 2 s wait.
-const make = (firstPlayer = 0, random = () => 0) =>
-    new BotTransport(new LocalTransport(config, firstPlayer, HANDOFF), BOT, random);
+// With a random source of 0 the bot adds the lowest unused dot.
+const make = (firstPlayer = 0) => new BotTransport(new LocalTransport(config, firstPlayer, HANDOFF), BOT, () => 0);
 
 // Moves the fake clock forward in small steps until `done` is true (or fails after 2 minutes).
 function advanceUntil(t: BotTransport, done: (s: Snapshot) => boolean) {
@@ -30,6 +32,19 @@ function advanceUntil(t: BotTransport, done: (s: Snapshot) => boolean) {
 
 const humanCanTap = (s: Snapshot) =>
     s.state.phase !== "ended" && s.handoff === null && s.state.activePlayer === 0;
+
+// Plays the first two turns so the bot has measured the human's pace: the human adds dot 2, the bot
+// replays it and adds dot 0, then the human replays 2, 0 with `gapMs` between the two taps and adds dot 1.
+// Afterwards the sequence is [2, 0, 1], the handoff is running and the bot is about to replay all three.
+function humanReplaysWithGap(t: BotTransport, gapMs: number) {
+    t.send(tap(0, 2));
+    advanceUntil(t, humanCanTap);
+    t.send(tap(0, 2));
+    vi.advanceTimersByTime(gapMs);
+    t.send(tap(0, 0));
+    t.send(tap(0, 1));
+    expect(t.getSnapshot().state.sequence).toEqual([2, 0, 1]);
+}
 
 describe("BotTransport", () => {
     beforeEach(() => {
@@ -51,14 +66,14 @@ describe("BotTransport", () => {
         t.close();
     });
 
-    test("waits out the handoff and then its delay before replaying", () => {
+    test("waits out the handoff, then the default gap, before its first replay tap", () => {
         const t = make();
         t.send(tap(0, 2)); // the human adds dot 2; handoff runs for 1 s
         expect(t.getSnapshot().handoff).not.toBeNull();
 
-        vi.advanceTimersByTime(HANDOFF); // handoff over, the bot's 1 s wait begins
+        vi.advanceTimersByTime(HANDOFF); // handoff over, the bot's wait begins
         expect(t.getSnapshot().handoff).toBeNull();
-        vi.advanceTimersByTime(999);
+        vi.advanceTimersByTime(GAP - 1);
         expect(t.getSnapshot().state.replayIndex).toBe(0); // not yet
 
         vi.advanceTimersByTime(1);
@@ -69,35 +84,25 @@ describe("BotTransport", () => {
         t.close();
     });
 
-    test("every tap has its own wait: replaying, then adding", () => {
+    test("pauses longer before adding its new dot, and then the usual handoff follows", () => {
         const t = make();
         t.send(tap(0, 2));
-        vi.advanceTimersByTime(HANDOFF + 1_000); // the bot replays dot 2
+        vi.advanceTimersByTime(HANDOFF + GAP); // the bot replays dot 2
         expect(t.getSnapshot().state.phase).toBe("add");
 
-        vi.advanceTimersByTime(999);
-        expect(t.getSnapshot().state.sequence).toEqual([2]); // still waiting to add
+        vi.advanceTimersByTime(ADD - 1);
+        expect(t.getSnapshot().state.sequence).toEqual([2]); // still pausing
         vi.advanceTimersByTime(1);
         const snap = t.getSnapshot();
         expect(snap.state.sequence).toEqual([2, 0]); // random 0 -> the lowest unused dot
         expect(snap.outcome).toEqual({ kind: "dot_added", dot: 0, nextPlayer: 0 });
-        expect(snap.handoff).not.toBeNull(); // the usual handoff follows the bot's dot too
+        expect(snap.handoff).not.toBeNull();
         t.close();
     });
 
-    test("the wait follows the random source (2 s here)", () => {
-        const t = make(0, () => 0.5);
-        t.send(tap(0, 2));
-        vi.advanceTimersByTime(HANDOFF + 1_999);
-        expect(t.getSnapshot().state.replayIndex).toBe(0);
-        vi.advanceTimersByTime(1);
-        expect(t.getSnapshot().lastTap).toEqual({ player: BOT, dot: 2 });
-        t.close();
-    });
-
-    test("a bot that starts the round adds the first dot after its wait", () => {
+    test("a bot that starts the round adds the first dot after its pause", () => {
         const t = make(BOT);
-        vi.advanceTimersByTime(999);
+        vi.advanceTimersByTime(ADD - 1);
         expect(t.getSnapshot().state.sequence).toEqual([]);
         vi.advanceTimersByTime(1);
         expect(t.getSnapshot().state.sequence).toEqual([0]);
@@ -108,14 +113,114 @@ describe("BotTransport", () => {
     test("a rejected tap from the screen does not postpone the bot", () => {
         const t = make();
         t.send(tap(0, 2));
-        vi.advanceTimersByTime(HANDOFF + 500); // the bot has 500 ms of its wait left
+        vi.advanceTimersByTime(HANDOFF + 300); // the bot has GAP - 300 left to wait
         t.send(tap(0, 1)); // not the human's turn: rejected
         expect(t.getSnapshot().outcome).toEqual({ kind: "rejected", reason: "not_your_turn" });
 
-        vi.advanceTimersByTime(499);
+        vi.advanceTimersByTime(GAP - 300 - 1);
         expect(t.getSnapshot().state.replayIndex).toBe(0);
         vi.advanceTimersByTime(1);
         expect(t.getSnapshot().lastTap).toEqual({ player: BOT, dot: 2 }); // on time
+        t.close();
+    });
+
+    // ---------- pacing: the bot copies the player ----------
+
+    test("the bot replays at the pace of the player's last replay", () => {
+        const t = make();
+        humanReplaysWithGap(t, 800);
+
+        vi.advanceTimersByTime(HANDOFF); // the bot's turn begins
+        for (let tapNumber = 1; tapNumber <= 3; tapNumber++) {
+            vi.advanceTimersByTime(799);
+            expect(t.getSnapshot().state.replayIndex).toBe(tapNumber - 1); // not yet
+            vi.advanceTimersByTime(1);
+            expect(t.getSnapshot().lastTap).toEqual({ player: BOT, dot: [2, 0, 1][tapNumber - 1] });
+        }
+        expect(t.getSnapshot().state.phase).toBe("add");
+
+        vi.advanceTimersByTime(ADD - 1); // the pause before its new dot does not copy the player
+        expect(t.getSnapshot().state.sequence).toEqual([2, 0, 1]);
+        vi.advanceTimersByTime(1);
+        expect(t.getSnapshot().state.sequence).toEqual([2, 0, 1, 3]);
+        t.close();
+    });
+
+    test("a very slow player does not make the bot slower than its limit", () => {
+        const t = make();
+        humanReplaysWithGap(t, 5_000);
+        vi.advanceTimersByTime(HANDOFF + BOT_MAX_GAP_MS - 1);
+        expect(t.getSnapshot().state.replayIndex).toBe(0);
+        vi.advanceTimersByTime(1);
+        expect(t.getSnapshot().state.replayIndex).toBe(1);
+        t.close();
+    });
+
+    test("a very fast player does not make the bot faster than its limit", () => {
+        const t = make();
+        humanReplaysWithGap(t, 50);
+        vi.advanceTimersByTime(HANDOFF + BOT_MIN_GAP_MS - 1);
+        expect(t.getSnapshot().state.replayIndex).toBe(0);
+        vi.advanceTimersByTime(1);
+        expect(t.getSnapshot().state.replayIndex).toBe(1);
+        t.close();
+    });
+
+    test("a rejected tap in the middle of the player's replay does not count as part of their pace", () => {
+        const t = make();
+        t.send(tap(0, 2));
+        advanceUntil(t, humanCanTap);
+
+        t.send(tap(0, 2)); // the replay starts
+        vi.advanceTimersByTime(300);
+        t.send(tap(0, 99)); // an invalid dot: rejected, not a replay tap
+        expect(t.getSnapshot().outcome).toEqual({ kind: "rejected", reason: "invalid_dot" });
+        vi.advanceTimersByTime(500);
+        t.send(tap(0, 0)); // 800 ms after the first tap: that is their pace (counting the rejected tap would give 400)
+        t.send(tap(0, 1));
+
+        vi.advanceTimersByTime(HANDOFF + 799);
+        expect(t.getSnapshot().state.replayIndex).toBe(0);
+        vi.advanceTimersByTime(1);
+        expect(t.getSnapshot().state.replayIndex).toBe(1);
+        t.close();
+    });
+
+    test("a replay abandoned when a round ended does not leak into the next round's pace", () => {
+        const t = make();
+        t.send(tap(0, 2));
+        advanceUntil(t, humanCanTap);
+        t.send(tap(0, 2)); // the human starts replaying...
+        t.send(leave(0)); // ...and the round ends
+
+        t.rematch(); // round 2: the bot starts and adds the first dot
+        advanceUntil(t, humanCanTap);
+        const [first] = t.getSnapshot().state.sequence;
+        t.send(tap(0, first)); // one replay tap: no gap to measure, so the bot has no pace yet
+        t.send(tap(0, [0, 1, 2, 3].find((d) => d !== first) as number));
+
+        vi.advanceTimersByTime(HANDOFF + GAP - 1); // the default gap, not a huge gap measured from round 1
+        expect(t.getSnapshot().state.replayIndex).toBe(0);
+        vi.advanceTimersByTime(1);
+        expect(t.getSnapshot().state.replayIndex).toBe(1);
+        t.close();
+    });
+
+    test("the bot keeps the pace it learned into the next round", () => {
+        const t = make();
+        humanReplaysWithGap(t, 800);
+        t.send(leave(0)); // round 1 ends
+        t.rematch(); // round 2: the bot starts and adds the first dot
+        advanceUntil(t, humanCanTap);
+
+        const [first] = t.getSnapshot().state.sequence;
+        t.send(tap(0, first)); // the human replays one dot: no gap to measure
+        t.send(tap(0, [0, 1, 2, 3].find((d) => d !== first) as number));
+
+        vi.advanceTimersByTime(HANDOFF + 799); // still the earlier 800 ms, not the default
+        expect(t.getSnapshot().state.replayIndex).toBe(0);
+        vi.advanceTimersByTime(1);
+        expect(t.getSnapshot().state.replayIndex).toBe(1);
         t.close();
     });
 
@@ -133,8 +238,7 @@ describe("BotTransport", () => {
             const { sequence: seq } = t.getSnapshot().state;
             for (const dot of seq) t.send(tap(0, dot));
             if (t.getSnapshot().state.phase === "add") {
-                const next = [0, 1, 2, 3].find((d) => !seq.includes(d)) as number;
-                t.send(tap(0, next));
+                t.send(tap(0, [0, 1, 2, 3].find((d) => !seq.includes(d)) as number));
             }
         }
 
@@ -163,7 +267,7 @@ describe("BotTransport", () => {
     test("leaving while the bot is waiting cancels its tap", () => {
         const t = make();
         t.send(tap(0, 2));
-        vi.advanceTimersByTime(HANDOFF + 500); // the bot is mid-wait
+        vi.advanceTimersByTime(HANDOFF + 300); // the bot is mid-wait
         t.send(leave(0));
         expect(t.getSnapshot().state.result).toEqual({ kind: "loss", loser: 0, winner: BOT, reason: "left" });
         expect(vi.getTimerCount()).toBe(0);
@@ -183,7 +287,7 @@ describe("BotTransport", () => {
         t.rematch(); // round 2: the starter alternates, so the bot starts
         expect(t.getSnapshot().roundNumber).toBe(2);
         expect(t.getSnapshot().state.activePlayer).toBe(BOT);
-        vi.advanceTimersByTime(999);
+        vi.advanceTimersByTime(ADD - 1);
         expect(t.getSnapshot().state.sequence).toEqual([]);
         vi.advanceTimersByTime(1);
         expect(t.getSnapshot().state.sequence).toEqual([0]);
@@ -232,7 +336,7 @@ describe("BotTransport", () => {
         const seen: Snapshot[] = [];
         t.onState((s) => seen.push(s));
         t.send(tap(0, 2));
-        vi.advanceTimersByTime(HANDOFF + 500); // mid-wait
+        vi.advanceTimersByTime(HANDOFF + 300); // mid-wait
 
         t.close();
         expect(vi.getTimerCount()).toBe(0);

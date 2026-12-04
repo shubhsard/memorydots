@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { applyEvent, createGame } from "@memorydots/engine";
 import type { EngineConfig, GameEvent, GameState } from "@memorydots/engine";
-import { botDelayMs, botNextTap } from "./bot";
-import { BOT_DELAY_BASE_MS, BOT_DELAY_JITTER_MS, LOCAL_CONFIG } from "./config";
+import { botNextTap, botTapDelayMs, replayRhythmMs } from "./bot";
+import { BOT_ADD_PAUSE_MS, BOT_DEFAULT_GAP_MS, BOT_MAX_GAP_MS, BOT_MIN_GAP_MS, LOCAL_CONFIG } from "./config";
 import type { Random } from "./bot";
 
 const small: EngineConfig = {
@@ -137,24 +137,48 @@ describe("botNextTap", () => {
     });
 });
 
-describe("botDelayMs", () => {
-    test("is 1 s plus a random 0 to 2 s", () => {
-        expect(botDelayMs(() => 0)).toBe(BOT_DELAY_BASE_MS);
-        expect(botDelayMs(() => 0.5)).toBe(BOT_DELAY_BASE_MS + BOT_DELAY_JITTER_MS / 2);
-        expect(botDelayMs(() => 0.9999)).toBe(BOT_DELAY_BASE_MS + BOT_DELAY_JITTER_MS);
+describe("replayRhythmMs", () => {
+    test("needs at least two taps to have a gap", () => {
+        expect(replayRhythmMs([])).toBeNull();
+        expect(replayRhythmMs([5_000])).toBeNull();
     });
 
-    test("always stays within 1 to 3 s", () => {
-        const random = seeded(42);
-        for (let i = 0; i < 1_000; i++) {
-            const ms = botDelayMs(random);
-            expect(ms).toBeGreaterThanOrEqual(1_000);
-            expect(ms).toBeLessThanOrEqual(3_000);
-        }
+    test("is the gap between taps when it is steady", () => {
+        expect(replayRhythmMs([0, 700, 1_400, 2_100])).toBe(700);
     });
 
-    test("a random source outside [0, 1) still stays within 1 to 3 s", () => {
-        expect(botDelayMs(() => -1)).toBe(1_000);
-        expect(botDelayMs(() => 7)).toBe(3_000);
+    test("the median ignores one long hesitation", () => {
+        // Gaps are 500, 5000, 500: the pause in the middle does not make the bot slow down.
+        expect(replayRhythmMs([0, 500, 5_500, 6_000])).toBe(500);
+    });
+
+    test("with an even number of gaps it is the mean of the two middle ones", () => {
+        expect(replayRhythmMs([0, 400, 1_200])).toBe(600); // gaps 400 and 800
+    });
+
+    test("never faster or slower than the bot's limits", () => {
+        expect(replayRhythmMs([0, 50])).toBe(BOT_MIN_GAP_MS);
+        expect(replayRhythmMs([0, 0])).toBe(BOT_MIN_GAP_MS);
+        expect(replayRhythmMs([0, 9_000])).toBe(BOT_MAX_GAP_MS);
+    });
+});
+
+describe("botTapDelayMs", () => {
+    const replaying = play(LOCAL_CONFIG, [tap(0, 3)]); // player 1 is replaying
+    const adding = play(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]); // player 1 now adds
+
+    test("replaying: the player's pace, or the default when there is none yet", () => {
+        expect(botTapDelayMs(replaying, 800)).toBe(800);
+        expect(botTapDelayMs(replaying, null)).toBe(BOT_DEFAULT_GAP_MS);
+    });
+
+    test("adding: a fixed pause, whatever the player's pace", () => {
+        expect(botTapDelayMs(adding, 800)).toBe(BOT_ADD_PAUSE_MS);
+        expect(botTapDelayMs(adding, null)).toBe(BOT_ADD_PAUSE_MS);
+    });
+
+    test("the pause before adding is longer than any replay gap", () => {
+        expect(BOT_ADD_PAUSE_MS).toBeGreaterThan(BOT_MAX_GAP_MS);
+        expect(BOT_ADD_PAUSE_MS).toBeGreaterThan(BOT_DEFAULT_GAP_MS);
     });
 });

@@ -37,9 +37,14 @@ export const BOT_PLAYERS: PlayerInfo[] = [
 export const BOT_HUMAN_INDEX = 0;
 export const BOT_PLAYER_INDEX = 1;
 
-// The bot taps with a delay of 1 s plus a random 0 to 2 s (spec section 4), for every tap it makes.
-export const BOT_DELAY_BASE_MS = 1_000;
-export const BOT_DELAY_JITTER_MS = 2_000;
+// Bot pacing. The bot replays at the pace the player replayed at in their last turn (the median gap
+// between their replay taps), kept within these limits, so it looks like it is simply copying them.
+// With no replay to copy yet it uses the default gap. Before adding its new dot it pauses a little
+// longer, so the player can register which dot is the new one.
+export const BOT_DEFAULT_GAP_MS = 600;
+export const BOT_MIN_GAP_MS = 350;
+export const BOT_MAX_GAP_MS = 1_200;
+export const BOT_ADD_PAUSE_MS = 1_500;
 
 // How long the blue border, the waiting overlay and the avatar rings take to fade when the turn changes.
 export const TURN_FADE_MS = 300;
