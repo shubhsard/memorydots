@@ -60,9 +60,9 @@ This is the single source of truth for what memorydots is and how it behaves. It
 
 **A turn \[D\].**
 
-1. **Replay phase.** The active player taps the array from the first dot, in order, from memory. Each correct tap shows a tick on that dot, which then dims and is not tappable again for the rest of the turn. Turn 1 has an empty array, so it has no replay phase.
-2. **Add phase.** Once the number of correct taps equals the array length, every remaining untapped dot shows a plus sign, meaning "pick any of these". The game does not announce this in any other way, apart from a short guide message (see section 8).
-3. The player taps one dot. It flashes green and keeps a plus mark, and the plus signs and ticks on all other dots disappear.
+1. **Replay phase.** The active player taps the array from the first dot, in order, from memory. Every dot not yet replayed shows a question mark, meaning "which one is it?". Each correct tap turns that dot's question mark into a tick, and the dot then dims and is not tappable again for the rest of the turn. Turn 1 has an empty array, so it has no replay phase.
+2. **Add phase.** Once the number of correct taps equals the array length, the question marks on the remaining untapped dots fade into plus signs, meaning "pick any of these". The game does not announce this in any other way, apart from a short guide message (see section 8).
+3. The player taps one dot. It flashes green and keeps a plus mark, and the plus signs and ticks on all other dots fade out first, so the new dot stands out. When the turn passes, question marks fade in for the next player. Marks always fade in and out rather than switching, so no dot changes abruptly.
 4. **Handoff \[D\].** For 1 second the board holds: the player who added the dot stays highlighted as the active player, nobody can tap, the guide message reads "Player 1 added a dot", and the new dot fades from green to white. Then the turn transfers. The board is fresh for the next player: every dot is tappable, and their stall clock starts only now.
 
 There is no separate replay animation at the switch. The waiting player has watched the active player's taps live, and replaying the sequence would hand over the answer.
@@ -86,7 +86,7 @@ All values below are configuration constants, not hard-coded numbers, so they ca
 | Handoff after a dot is added | 1 s: the new dot flashes green and fades, the adder stays highlighted, the board is untappable, then the turn transfers (replaces the earlier 3 s flash) | All modes | \[D\] |
 | Wrong-tap reveal | about 2 s with the correct dot shown green | All modes | \[D\] |
 | Result display | about 2 s, then rematch becomes available | All modes | \[D\] |
-| Bot tap delay | 1 s plus a random 0–2 s (range 1–3 s) | Bot | \[D\] |
+| Bot tap pace | Replays at the median gap of the player's last replay, kept within 0.35 to 1.2 s (0.6 s when there is none yet); 1.5 s before adding its new dot | Bot | \[D\] |
 | Random search | up to 30 s, then offer bot or search again for another 30 s | Random | \[D\] |
 | Unjoined Remote link | expires after 30 s | Remote | \[D\] |
 | Hall cap | 10 halls | Remote, Random | \[D\], scope \[O\] |
@@ -102,7 +102,7 @@ All four modes ship in the MVP. They share one mode-agnostic abstraction and one
 
 **Random.** A matchmaking mode in the spirit of chess.com. Starting a search creates a hall, or joins the longest-waiting hall if one exists. The owner of the waiting hall is the creator and goes first; the joiner enters a room in that hall. The opponent is labelled "Random" with logo R, and the name written under the avatar tells Remote and Random apart. Random and Remote use separate pools and can never match each other. After 30 seconds with no match, the player is offered a bot or another 30-second search. The server is authoritative.
 
-**Bot.** One human against a bot that never forgets, so the human can at best reach the shared ending and can lose. The bot picks each new dot at random from the remaining dots and taps with a delay of 1 s plus a random 0–2 s. The bot is labelled "Bot" (logo B). It runs on the client, outside the hall cap. A smarter dot-choice heuristic is a post-MVP idea.
+**Bot.** One human against a bot that never forgets, so the human can at best reach the shared ending and can lose. The bot picks each new dot at random from the remaining dots and replays at the pace of the player's own last replay, then pauses a little longer before adding its new dot, so it looks like it is simply copying the player without failing. The bot is labelled "Bot" (logo B). It runs on the client, outside the hall cap. A smarter dot-choice heuristic is a post-MVP idea.
 
 ## 6. Halls, rooms, rounds and levels \[D\]
 
@@ -313,12 +313,21 @@ These are not blockers. Settle each while building, and record the answer in `do
 | # | Decision | Where in this canon |
 | --- | --- | --- |
 | 24 | Build order is Local, Bot, Remote, Random: Bot needs no server, exercises the transport with a second kind of opponent, and Random's fallback offers a bot | Sections 5, 11 |
-| 25 | Bot mode wraps the Local transport: a `BotTransport` plays the second seat, waits 1 s plus a random 0–2 s before every tap (replays and the added dot alike), and never acts during a handoff or after the round ends. Events from the screen addressed to the bot's seat are dropped | Sections 4, 5, 9 |
+| 25 | Bot mode wraps the Local transport: a `BotTransport` plays the second seat, waits before every tap (replays and the added dot alike; the pacing is decision 31, which replaced the first rule of 1 s plus a random 0–2 s), and never acts during a handoff or after the round ends. Events from the screen addressed to the bot's seat are dropped | Sections 4, 5, 9 |
 | 26 | The reach marker moves from later ideas into the MVP: "Reached N of 25" is the sequence length when the round ended (25 of 25 for Perfect Recall), shown under the result message in every mode once the result is declared. Nothing is stored; the personal-best display stays declined | Sections 8, 11 |
 | 27 | The guide bar keeps a permanent one-line detail row for the reach marker (about 24 px), so the board never resizes when a round ends | Section 8 |
 | 28 | A screen that belongs to one player (Bot, later Remote and Random) sends its taps as that player. On the other player's turn its dots are untappable and a blue overlay tints them; on its own turn it has the blue border. A shared screen (Local) keeps the border only | Section 8 |
 | 29 | Bot taps appear as a tick at once, without the green "pressed" moment the opponent-visibility rule describes; to revisit for Remote, where real press and release events could exist | Section 8 |
 | 30 | \[Planned, not built\] The Learn Rules page gets a bot-vs-bot demo of a short round, reusing the bot transport, alongside or instead of the written rules | Sections 8, 11 |
+
+### Build decisions (2026-12-04, Bot mode refinements after a phone test)
+
+| # | Decision | Where in this canon |
+| --- | --- | --- |
+| 31 | The bot copies the player's pace: it replays at the median gap between the player's replay taps in their last replay (the median, so one long hesitation is ignored), kept within 0.35 and 1.2 s, using 0.6 s until it has measured one and remembering the last measured pace across rematches. Before adding its new dot it pauses a fixed 1.5 s so the player can register it; the 1 s handoff after a dot stays. This replaces the random 1 to 3 s delay | Sections 4, 5 |
+| 32 | Every dot of a live board carries a mark: a question mark while a player replays (dots not yet replayed), a tick once replayed, a plus while adding, a red cross on a wrong tap. Marks fade in and out (250 ms; 120 ms for the tick and cross, which answer a tap), and during a handoff the other dots are blank so the new dot stands out. The question mark can be switched off with one setting (`SHOW_GUESS_MARK`) if playtests show it reads as "tap to reveal" | Sections 4, 8 |
+| 33 | A change of turn fades instead of switching: the blue border, the waiting overlay and the avatar rings fade over 300 ms (instant when the system asks for reduced motion) | Section 8 |
+| 34 | A dialog puts its first focus on the dialog itself, never on its first option, so no opponent looks preselected; keyboard Tab and Escape work as before | Section 8 |
 
 ## Appendix A: answers to the five open questions
 
