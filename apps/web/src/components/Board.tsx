@@ -1,5 +1,5 @@
 import { dotLabel } from "../game/boardModel";
-import { HANDOFF_MS } from "../game/config";
+import { HANDOFF_MS, MARK_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
 import type { DotMark, DotTone, DotView } from "../game/boardModel";
 
 const TONE: Record<DotTone, string> = {
@@ -9,8 +9,15 @@ const TONE: Record<DotTone, string> = {
     red: "bg-red-600 text-white",
 };
 
-// Marks are text, so meaning never depends on colour alone.
-const MARK: Record<DotMark, string> = { none: "", tick: "✓", plus: "+", cross: "✕" };
+// Marks are text, so meaning never depends on colour alone. Every mark sits in its own layer on top
+// of the others and only its opacity changes, so one mark fades out while the next fades in and no
+// dot ever flips abruptly. The tick and the cross answer a tap, so they are quicker.
+const MARKS: { mark: Exclude<DotMark, "none">; glyph: string; fadeMs: number }[] = [
+    { mark: "tick", glyph: "✓", fadeMs: TAP_MARK_FADE_MS },
+    { mark: "cross", glyph: "✕", fadeMs: TAP_MARK_FADE_MS },
+    { mark: "ask", glyph: "?", fadeMs: MARK_FADE_MS },
+    { mark: "plus", glyph: "+", fadeMs: MARK_FADE_MS },
+];
 
 interface BoardProps {
     dots: DotView[];
@@ -39,7 +46,7 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                 >
                     <span
                         className={[
-                            "flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-colors motion-reduce:transition-none",
+                            "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-colors motion-reduce:transition-none",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
                             view.tappable ? "group-active:bg-green-500" : "",
@@ -47,13 +54,29 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                         ].join(" ")}
                         style={view.flash ? { animationDuration: `${HANDOFF_MS}ms` } : undefined}
                     >
-                        <span
-                            aria-hidden="true"
-                            className={view.flash ? "dot-flash-mark" : undefined}
-                            style={view.flash ? { animationDuration: `${HANDOFF_MS}ms` } : undefined}
-                        >
-                            {MARK[view.mark]}
-                        </span>
+                        {MARKS.map(({ mark, glyph, fadeMs }) => {
+                            const shown = view.mark === mark;
+                            // The newly added dot's "+" holds, then fades with the dot (see globals.css).
+                            const flashing = shown && view.flash;
+                            return (
+                                <span
+                                    key={mark}
+                                    aria-hidden="true"
+                                    className={[
+                                        "absolute inset-0 flex items-center justify-center transition-opacity motion-reduce:transition-none",
+                                        shown ? "opacity-100" : "opacity-0",
+                                        flashing ? "dot-flash-mark" : "",
+                                    ].join(" ")}
+                                    style={
+                                        flashing
+                                            ? { animationDuration: `${HANDOFF_MS}ms`, transitionDuration: `${fadeMs}ms` }
+                                            : { transitionDuration: `${fadeMs}ms` }
+                                    }
+                                >
+                                    {glyph}
+                                </span>
+                            );
+                        })}
                     </span>
                 </button>
             ))}

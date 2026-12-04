@@ -36,7 +36,12 @@ describe("getDotViews", () => {
     test("once the handoff is over the next player's board is fresh", () => {
         const fresh = getDotViews(run(LOCAL_CONFIG, [tap(0, 3)])); // P1 now replays [3]
         expect(tappable(fresh)).toBe(25);
-        expect(fresh.every((v) => v.mark === "none" && v.tone === "idle")).toBe(true);
+        expect(fresh.every((v) => v.mark === "ask" && v.tone === "idle")).toBe(true);
+    });
+
+    test("with the guess mark switched off, a replaying board has plain dots", () => {
+        const fresh = getDotViews(run(LOCAL_CONFIG, [tap(0, 3)]), false);
+        expect(fresh.every((v) => v.mark === "none" && v.tone === "idle" && v.tappable)).toBe(true);
     });
 
     test("during the handoff only the new dot stands out and nothing is tappable", () => {
@@ -53,8 +58,15 @@ describe("getDotViews", () => {
         expect(snap.state.replayIndex).toBe(1);
         const views = getDotViews(snap);
         expect(views[3]).toEqual({ dot: 3, tone: "dim", mark: "tick", tappable: false });
-        expect(views[7]).toEqual({ dot: 7, tone: "idle", mark: "none", tappable: true }); // not given away
+        expect(views[7]).toEqual({ dot: 7, tone: "idle", mark: "ask", tappable: true }); // not given away
         expect(tappable(views)).toBe(24);
+    });
+
+    test("the guess mark gives nothing away: every dot not yet replayed looks the same", () => {
+        const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3)]); // P0 replaying [3,7], 1 done
+        const marks = getDotViews(snap).filter((v) => v.tappable).map((v) => v.mark);
+        expect(marks.length).toBe(24);
+        expect(new Set(marks)).toEqual(new Set(["ask"]));
     });
 
     test("once the whole sequence is replayed, the other dots show a plus", () => {

@@ -33,7 +33,8 @@ describe("viewerDotViews", () => {
     test("the waiting player sees the active player's replay taps tick off live", () => {
         // Player 0 added dot 3; player 1 is replaying it, viewed by player 0.
         const before = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3)]), 0);
-        expect(before[3].mark).toBe("none");
+        expect(before[3].mark).toBe("ask"); // nothing replayed yet, so it still reads "which one is it?"
+        expect(before.every((v) => v.mark === "ask" && !v.tappable)).toBe(true);
 
         // Player 1 has replayed dot 3 and now adds; player 0 watches.
         const after = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), 0);

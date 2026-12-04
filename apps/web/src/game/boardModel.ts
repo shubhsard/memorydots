@@ -1,11 +1,13 @@
+import { SHOW_GUESS_MARK } from "./config";
 import type { Snapshot } from "./transport";
 
 // Pure mapping from a snapshot to what each dot should look like.
 // Follows the spec's dot states: dim (not tappable), white (tappable), green (pressed or flashing),
-// tick (correct replay tap), plus (add-phase cue and the mark on a newly added dot), cross (wrong tap).
+// tick (correct replay tap), ask (a dot not yet replayed: "which one is it?"), plus (add-phase cue and the
+// mark on a newly added dot), cross (wrong tap). Every dot of a live board carries a mark.
 
 export type DotTone = "idle" | "dim" | "green" | "red";
-export type DotMark = "none" | "tick" | "plus" | "cross";
+export type DotMark = "none" | "tick" | "ask" | "plus" | "cross";
 
 export interface DotView {
     dot: number;
@@ -31,7 +33,8 @@ export function getIdleDotViews(dotCount: number): DotView[] {
     }));
 }
 
-export function getDotViews(snapshot: Snapshot): DotView[] {
+/** `guessMark` is injectable for tests; it defaults to the SHOW_GUESS_MARK setting. */
+export function getDotViews(snapshot: Snapshot, guessMark: boolean = SHOW_GUESS_MARK): DotView[] {
     const { state, config, outcome, lastTap, handoff } = snapshot;
     const dotCount = config.levels[state.levelIndex].dotCount;
     const ended = state.phase === "ended";
@@ -61,7 +64,7 @@ export function getDotViews(snapshot: Snapshot): DotView[] {
         if (ticked.has(dot)) return { dot, tone: "dim", mark: "tick", tappable: false };
         if (ended) return { dot, tone: "dim", mark: "none", tappable: false };
         if (state.phase === "add") return { dot, tone: "idle", mark: "plus", tappable: true };
-        return { dot, tone: "idle", mark: "none", tappable: true };
+        return { dot, tone: "idle", mark: guessMark ? "ask" : "none", tappable: true };
     });
 }
 
