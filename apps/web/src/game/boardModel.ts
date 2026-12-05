@@ -1,15 +1,14 @@
-import { SHOW_GUESS_MARK } from "./config";
 import { restShade } from "./shade";
 import type { Snapshot } from "./transport";
 
 // Pure mapping from a snapshot to what each dot should look like.
 // Follows the spec's dot states: dim (not tappable), white (tappable), tapped (a dot already tapped this
 // turn, in a resting shade of blue), blue (the right dot, revealed after a wrong tap), red (the wrong dot).
-// Marks: ask (a dot not yet replayed: "which one is it?"), plus (add-phase cue), cross (wrong tap).
-// Every untapped dot of a live board carries a mark; a tapped dot has none, so state is never colour alone.
+// The only mark left is the cross on a wrong tap. A tapped dot carries its number and the new dot its ring,
+// and the guide message says what to do, so state is never carried by colour alone.
 
 export type DotTone = "idle" | "dim" | "tapped" | "blue" | "red";
-export type DotMark = "none" | "ask" | "plus" | "cross";
+export type DotMark = "none" | "cross";
 
 export interface DotView {
     dot: number;
@@ -22,6 +21,8 @@ export interface DotView {
     number?: number;
     /** The dot that was just added: it is ringed, so the player can see their turn is over. */
     added?: boolean;
+    /** An untapped dot the player may choose from, in the add phase. Not shown: it only feeds the screen-reader label. */
+    addable?: boolean;
 }
 
 /** Columns for a roughly square grid: 25 dots -> 5 columns, 9 -> 3, 4 -> 2. */
@@ -39,8 +40,7 @@ export function getIdleDotViews(dotCount: number): DotView[] {
     }));
 }
 
-/** `guessMark` is injectable for tests; it defaults to the SHOW_GUESS_MARK setting. */
-export function getDotViews(snapshot: Snapshot, guessMark: boolean = SHOW_GUESS_MARK): DotView[] {
+export function getDotViews(snapshot: Snapshot): DotView[] {
     const { state, config, outcome, lastTap, handoff } = snapshot;
     const dotCount = config.levels[state.levelIndex].dotCount;
     const ended = state.phase === "ended";
@@ -85,8 +85,8 @@ export function getDotViews(snapshot: Snapshot, guessMark: boolean = SHOW_GUESS_
         if (wrongTap && dot === wrongTap.correct) return { dot, tone: "blue", mark: "none", tappable: false };
         if (tapped.has(dot)) return tappedView(dot);
         if (ended) return { dot, tone: "dim", mark: "none", tappable: false };
-        if (state.phase === "add") return { dot, tone: "idle", mark: "plus", tappable: true };
-        return { dot, tone: "idle", mark: guessMark ? "ask" : "none", tappable: true };
+        if (state.phase === "add") return { dot, tone: "idle", mark: "none", tappable: true, addable: true };
+        return { dot, tone: "idle", mark: "none", tappable: true };
     });
 }
 
@@ -98,12 +98,7 @@ export function dotLabel(view: DotView, columns: number): string {
     const numbered = view.number !== undefined ? `, number ${view.number}` : "";
     if (view.added) return `${where}${numbered}, the new dot`;
     if (view.tone === "tapped") return `${where}${numbered}, replayed correctly`;
-    switch (view.mark) {
-        case "plus":
-            return `${where}, available to add`;
-        case "cross":
-            return `${where}, wrong tap`;
-        default:
-            return view.tappable ? where : `${where}, not available`;
-    }
+    if (view.mark === "cross") return `${where}, wrong tap`;
+    if (view.addable && view.tappable) return `${where}, available to add`;
+    return view.tappable ? where : `${where}, not available`;
 }

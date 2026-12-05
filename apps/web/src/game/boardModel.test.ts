@@ -28,21 +28,16 @@ describe("getIdleDotViews", () => {
 });
 
 describe("getDotViews", () => {
-    test("turn 1 has no replay: every dot shows a plus and is tappable", () => {
+    test("turn 1 has no replay: every dot is plain, tappable and one to add", () => {
         const views = getDotViews(run(LOCAL_CONFIG, []));
         expect(views.length).toBe(25);
-        expect(views.every((v) => v.mark === "plus" && v.tone === "idle" && v.tappable)).toBe(true);
+        expect(views.every((v) => v.mark === "none" && v.tone === "idle" && v.tappable && v.addable === true)).toBe(true);
     });
 
     test("once the handoff is over the next player's board is fresh", () => {
         const fresh = getDotViews(run(LOCAL_CONFIG, [tap(0, 3)])); // P1 now replays [3]
         expect(tappable(fresh)).toBe(25);
-        expect(fresh.every((v) => v.mark === "ask" && v.tone === "idle")).toBe(true);
-    });
-
-    test("with the guess mark switched off, a replaying board has plain dots", () => {
-        const fresh = getDotViews(run(LOCAL_CONFIG, [tap(0, 3)]), false);
-        expect(fresh.every((v) => v.mark === "none" && v.tone === "idle" && v.tappable)).toBe(true);
+        expect(fresh.every((v) => v.mark === "none" && v.tone === "idle" && v.addable === undefined)).toBe(true);
     });
 
     test("during the handoff the new dot is ringed and nothing is tappable", () => {
@@ -81,23 +76,23 @@ describe("getDotViews", () => {
         expect(snap.state.replayIndex).toBe(1);
         const views = getDotViews(snap);
         expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 3), number: 1 });
-        expect(views[7]).toEqual({ dot: 7, tone: "idle", mark: "ask", tappable: true }); // not given away
+        expect(views[7]).toEqual({ dot: 7, tone: "idle", mark: "none", tappable: true }); // not given away
         expect(tappable(views)).toBe(24);
     });
 
-    test("the guess mark gives nothing away: every dot not yet replayed looks the same", () => {
+    test("every dot not yet replayed looks the same, so the board gives nothing away", () => {
         const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3)]); // P0 replaying [3,7], 1 done
-        const marks = getDotViews(snap).filter((v) => v.tappable).map((v) => v.mark);
-        expect(marks.length).toBe(24);
-        expect(new Set(marks)).toEqual(new Set(["ask"]));
+        const untapped = getDotViews(snap).filter((v) => v.tappable).map(({ dot: _dot, ...look }) => JSON.stringify(look));
+        expect(untapped.length).toBe(24);
+        expect(new Set(untapped).size).toBe(1);
     });
 
-    test("once the whole sequence is replayed, the other dots show a plus", () => {
+    test("once the whole sequence is replayed, the other dots are the ones to add from", () => {
         const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]); // P1 replayed [3], now adds
         expect(snap.state.phase).toBe("add");
         const views = getDotViews(snap);
         expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2), number: 1 });
-        expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "plus", tappable: true });
+        expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: true, addable: true });
         expect(tappable(views)).toBe(24);
     });
 
@@ -213,7 +208,8 @@ describe("dotLabel", () => {
         expect(dotLabel(view({ tone: "tapped", shade: 0.55, number: 4, tappable: false, added: true }), 5)).toBe(
             "Row 2, column 3, number 4, the new dot"
         );
-        expect(dotLabel(view({ mark: "plus" }), 5)).toBe("Row 2, column 3, available to add");
+        expect(dotLabel(view({ addable: true }), 5)).toBe("Row 2, column 3, available to add");
+        expect(dotLabel(view({ addable: true, tappable: false }), 5)).toBe("Row 2, column 3, not available"); // the waiting player
         expect(dotLabel(view({ mark: "cross", tone: "red", tappable: false }), 5)).toBe(
             "Row 2, column 3, wrong tap"
         );

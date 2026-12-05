@@ -49,13 +49,7 @@ export const BOT_ADD_PAUSE_MS = 1_500;
 // How long the blue border, the waiting overlay and the avatar rings take to fade when the turn changes.
 export const TURN_FADE_MS = 300;
 
-// The "?" guess mark: while a player is replaying, dots not yet replayed show "?" and the "?" turns into "+"
-// when it is time to add a dot, so no dot is ever empty. Set to false for plain dots while replaying.
-export const SHOW_GUESS_MARK = true;
-
-// How long a mark (?, +) takes to fade in or out. Marks that answer a tap (the red cross)
-// are quicker, so a tap still gets an immediate answer.
-export const MARK_FADE_MS = 250;
+// How long the red cross on a wrong tap takes to fade in. It answers a tap, so it is quick.
 export const TAP_MARK_FADE_MS = 120;
 
 // The veil over the dots while it is the other player's turn ("you cannot tap now"). A neutral dark veil

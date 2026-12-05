@@ -1,26 +1,17 @@
 import { dotLabel } from "../game/boardModel";
-import { MARK_FADE_MS, TAP_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
+import { TAP_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
 import { shadeColor } from "../game/shade";
-import type { DotMark, DotTone, DotView } from "../game/boardModel";
+import type { DotTone, DotView } from "../game/boardModel";
 
-// The text colour is the colour of the marks on that dot. On a white dot the marks are a dark blue
-// (blue-600, about 5:1), so they read as part of the game without drawing the eye; on coloured dots they are white.
+// Text on a dot is either the number of a tapped dot (dark navy, which reads on every shade of blue) or the
+// cross of a wrong tap (white on red). Everything else is just colour.
 const TONE: Record<DotTone, string> = {
-    idle: "bg-white text-blue-600",
-    dim: "bg-white/40 text-white",
-    tapped: "text-blue-900", // dark navy numbers read on every shade; the background is the resting shade, set inline
-    blue: "bg-blue-500 text-white",
+    idle: "bg-white",
+    dim: "bg-white/40",
+    tapped: "text-blue-900", // its background is its resting shade of blue, set inline
+    blue: "bg-blue-500",
     red: "bg-red-600 text-white",
 };
-
-// Marks are text, so meaning never depends on colour alone. Every mark sits in its own layer on top
-// of the others and only its opacity changes, so one mark fades out while the next fades in and no
-// dot ever flips abruptly. The cross answers a tap, so it is quicker.
-const MARKS: { mark: Exclude<DotMark, "none">; glyph: string; fadeMs: number }[] = [
-    { mark: "cross", glyph: "✕", fadeMs: TAP_MARK_FADE_MS },
-    { mark: "ask", glyph: "?", fadeMs: MARK_FADE_MS },
-    { mark: "plus", glyph: "+", fadeMs: MARK_FADE_MS },
-];
 
 interface BoardProps {
     dots: DotView[];
@@ -52,7 +43,7 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                             "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-[color,background-color,box-shadow] motion-reduce:transition-none",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
-                            view.tappable ? "group-active:bg-blue-500 group-active:text-white" : "",
+                            view.tappable ? "group-active:bg-blue-500" : "",
                             // The tap animation starts from full blue and ends on the resting shade set below.
                             view.tone === "tapped" ? "dot-tapped" : "",
                             // The ring marks the dot just added: the turn is over.
@@ -72,16 +63,14 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                                 {view.number}
                             </span>
                         )}
-                        {MARKS.map(({ mark, glyph, fadeMs }) => (
-                            <span
-                                key={mark}
-                                aria-hidden="true"
-                                className={`absolute inset-0 flex items-center justify-center transition-opacity motion-reduce:transition-none ${view.mark === mark ? "opacity-100" : "opacity-0"}`}
-                                style={{ transitionDuration: `${fadeMs}ms` }}
-                            >
-                                {glyph}
-                            </span>
-                        ))}
+                        {/* The cross fades in; it is the only mark. */}
+                        <span
+                            aria-hidden="true"
+                            className={`absolute inset-0 flex items-center justify-center transition-opacity motion-reduce:transition-none ${view.mark === "cross" ? "opacity-100" : "opacity-0"}`}
+                            style={{ transitionDuration: `${TAP_MARK_FADE_MS}ms` }}
+                        >
+                            ✕
+                        </span>
                     </span>
                 </button>
             ))}
