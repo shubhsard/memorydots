@@ -1,5 +1,6 @@
 import { dotLabel } from "../game/boardModel";
-import { HANDOFF_MS, MARK_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
+import { MARK_FADE_MS, TAP_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
+import { shadeColor } from "../game/shade";
 import type { DotMark, DotTone, DotView } from "../game/boardModel";
 
 // The text colour is the colour of the marks on that dot. On a white dot the marks are a dark blue
@@ -7,15 +8,15 @@ import type { DotMark, DotTone, DotView } from "../game/boardModel";
 const TONE: Record<DotTone, string> = {
     idle: "bg-white text-blue-600",
     dim: "bg-white/40 text-white",
+    tapped: "text-white", // its background is its resting shade of blue, set inline
     blue: "bg-blue-500 text-white",
     red: "bg-red-600 text-white",
 };
 
 // Marks are text, so meaning never depends on colour alone. Every mark sits in its own layer on top
 // of the others and only its opacity changes, so one mark fades out while the next fades in and no
-// dot ever flips abruptly. The tick and the cross answer a tap, so they are quicker.
+// dot ever flips abruptly. The cross answers a tap, so it is quicker.
 const MARKS: { mark: Exclude<DotMark, "none">; glyph: string; fadeMs: number }[] = [
-    { mark: "tick", glyph: "✓", fadeMs: TAP_MARK_FADE_MS },
     { mark: "cross", glyph: "✕", fadeMs: TAP_MARK_FADE_MS },
     { mark: "ask", glyph: "?", fadeMs: MARK_FADE_MS },
     { mark: "plus", glyph: "+", fadeMs: MARK_FADE_MS },
@@ -48,37 +49,31 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                 >
                     <span
                         className={[
-                            "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-colors motion-reduce:transition-none",
+                            "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-[color,background-color,box-shadow] motion-reduce:transition-none",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
                             view.tappable ? "group-active:bg-blue-500 group-active:text-white" : "",
-                            view.flash ? "dot-flash" : "",
+                            // The tap animation starts from full blue and ends on the resting shade set below.
+                            view.tone === "tapped" ? "dot-tapped" : "",
+                            // The ring marks the dot just added: the turn is over.
+                            view.added ? "ring-[3px] ring-blue-500 ring-offset-2 ring-offset-black" : "",
                         ].join(" ")}
-                        style={view.flash ? { animationDuration: `${HANDOFF_MS}ms` } : undefined}
+                        style={
+                            view.tone === "tapped"
+                                ? { backgroundColor: shadeColor(view.shade ?? 0), animationDuration: `${TAP_FADE_MS}ms` }
+                                : undefined
+                        }
                     >
-                        {MARKS.map(({ mark, glyph, fadeMs }) => {
-                            const shown = view.mark === mark;
-                            // The newly added dot's "+" holds, then fades with the dot (see globals.css).
-                            const flashing = shown && view.flash;
-                            return (
-                                <span
-                                    key={mark}
-                                    aria-hidden="true"
-                                    className={[
-                                        "absolute inset-0 flex items-center justify-center transition-opacity motion-reduce:transition-none",
-                                        shown ? "opacity-100" : "opacity-0",
-                                        flashing ? "dot-flash-mark" : "",
-                                    ].join(" ")}
-                                    style={
-                                        flashing
-                                            ? { animationDuration: `${HANDOFF_MS}ms`, transitionDuration: `${fadeMs}ms` }
-                                            : { transitionDuration: `${fadeMs}ms` }
-                                    }
-                                >
-                                    {glyph}
-                                </span>
-                            );
-                        })}
+                        {MARKS.map(({ mark, glyph, fadeMs }) => (
+                            <span
+                                key={mark}
+                                aria-hidden="true"
+                                className={`absolute inset-0 flex items-center justify-center transition-opacity motion-reduce:transition-none ${view.mark === mark ? "opacity-100" : "opacity-0"}`}
+                                style={{ transitionDuration: `${fadeMs}ms` }}
+                            >
+                                {glyph}
+                            </span>
+                        ))}
                     </span>
                 </button>
             ))}

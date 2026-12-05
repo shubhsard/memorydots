@@ -7,8 +7,8 @@ import { displayedActivePlayer } from "./turn";
 // when the screen is shared (Local: two people, one playground, so everything is for whoever is active).
 
 /**
- * The board for this viewer. The waiting player watches the active player's taps live (ticks and
- * plus marks come from the shared state), but cannot tap: only the viewer's own turn is tappable.
+ * The board for this viewer. The waiting player watches the active player's taps live (the blue dots
+ * and the marks come from the shared state), but cannot tap: only the viewer's own turn is tappable.
  */
 export function viewerDotViews(snapshot: Snapshot, me: number | null): DotView[] {
     const views = getDotViews(snapshot);

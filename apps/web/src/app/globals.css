@@ -64,43 +64,21 @@ button {
   }
 }
 
-/* The newly added dot flashes blue, then fades to white. Duration is set from HANDOFF_MS. */
-@keyframes dot-flash {
-
-  0%,
-  55% {
+/* A tapped dot starts at full blue and fades to its resting shade. There is no end keyframe on purpose:
+   the dot's own background colour, set from its place in the sequence, is where it comes to rest.
+   The duration is set from TAP_FADE_MS. */
+@keyframes dot-tapped {
+  from {
     background-color: var(--color-blue-500, #3b82f6);
   }
-
-  100% {
-    background-color: #ffffff;
-  }
 }
 
-@keyframes dot-flash-mark {
-
-  0%,
-  55% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-.dot-flash {
-  animation: dot-flash 1s ease-out forwards;
-}
-
-.dot-flash-mark {
-  animation: dot-flash-mark 1s ease-out forwards;
+.dot-tapped {
+  animation: dot-tapped 1.5s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-  .dot-flash,
-  .dot-flash-mark {
+  .dot-tapped {
     animation: none;
   }
 }

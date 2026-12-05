@@ -14,7 +14,7 @@ export const LOCAL_CONFIG: EngineConfig = {
 export const BOARD_DOT_COUNT = LOCAL_CONFIG.levels[0].dotCount;
 
 // After a dot is added the board holds this long before the next player's turn begins:
-// the new dot flashes blue, then fades. (The spec said about 3 seconds; 1 second was chosen.)
+// the new dot is ringed and fades from full blue to its resting shade. (The spec said about 3 seconds; 1 second was chosen.)
 export const HANDOFF_MS = 1_000;
 
 // One person looking at their own screen (the empty board now; Bot, Remote and Random later).
@@ -53,7 +53,7 @@ export const TURN_FADE_MS = 300;
 // when it is time to add a dot, so no dot is ever empty. Set to false for plain dots while replaying.
 export const SHOW_GUESS_MARK = true;
 
-// How long a mark (?, +) takes to fade in or out. Marks that answer a tap (the tick and the red cross)
+// How long a mark (?, +) takes to fade in or out. Marks that answer a tap (the red cross)
 // are quicker, so a tap still gets an immediate answer.
 export const MARK_FADE_MS = 250;
 export const TAP_MARK_FADE_MS = 120;
@@ -62,3 +62,11 @@ export const TAP_MARK_FADE_MS = 120;
 // dims the dots, so blue dots a player has tapped still stand out from the white ones. For the earlier blue tint,
 // use "rgb(59 130 246 / 30%)".
 export const WAIT_VEIL = "rgb(0 0 0 / 50%)";
+
+// Tapped dots. A dot flashes full blue when it is tapped and fades over TAP_FADE_MS to a resting shade of
+// blue, which stays until the turn passes. The shade grows with the dot's place in the sequence, from
+// REST_SHADE_FIRST (the first dot) to REST_SHADE_LAST (the newest), as a share of full blue. The first
+// stays clearly tinted so a tapped dot never looks untapped, even in a sequence of 25.
+export const REST_SHADE_FIRST = 0.3;
+export const REST_SHADE_LAST = 0.55;
+export const TAP_FADE_MS = 1_500;

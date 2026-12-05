@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "@memorydots/engine";
 import { LOCAL_CONFIG } from "./config";
+import { restShade } from "./shade";
 import { snapshotAfter as run } from "./testSupport";
 import { playgroundState, viewerDotViews } from "./viewer";
 import type { Snapshot } from "./transport";
@@ -30,7 +31,7 @@ describe("viewerDotViews", () => {
         expect(views.every((v) => v.mark === "plus" && v.tone === "idle")).toBe(true);
     });
 
-    test("the waiting player sees the active player's replay taps tick off live", () => {
+    test("the waiting player sees the active player's replay taps turn blue live", () => {
         // Player 0 added dot 3; player 1 is replaying it, viewed by player 0.
         const before = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3)]), 0);
         expect(before[3].mark).toBe("ask"); // nothing replayed yet, so it still reads "which one is it?"
@@ -38,7 +39,7 @@ describe("viewerDotViews", () => {
 
         // Player 1 has replayed dot 3 and now adds; player 0 watches.
         const after = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), 0);
-        expect(after[3]).toEqual({ dot: 3, tone: "dim", mark: "tick", tappable: false });
+        expect(after[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) });
         expect(after[5]).toEqual({ dot: 5, tone: "idle", mark: "plus", tappable: false });
     });
 
