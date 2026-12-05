@@ -17,20 +17,20 @@ export function viewerDotViews(snapshot: Snapshot, me: number | null): DotView[]
 }
 
 export interface PlaygroundState {
-    /** The blue border: this screen's player is the active one. */
+    /** The blue border: a game is on. It stays for the whole round, whoever's turn it is. */
     active: boolean;
-    /** The blue overlay on the dots: this screen's player is waiting for the other. */
+    /** The veil over the dots: it is the other player's turn, so this screen cannot tap. */
     waiting: boolean;
 }
 
 /**
- * Spec section 8: the active player's playground has a blue border, the waiting player's has a
- * blue overlay on the dots, and a shared playground (Local) has just the border while a round is live.
- * It follows the displayed turn, so the handoff pause keeps the adder's border for a moment.
+ * The border says "a game is on" and the veil says "you cannot tap now"; whose turn it is is shown by
+ * the avatar ring. So the border stays for the whole round, and only the veil comes and goes. A
+ * shared playground (Local) never has a veil. The veil follows the displayed turn, so the handoff
+ * pause keeps the adder's board live for a moment.
  */
 export function playgroundState(snapshot: Snapshot, me: number | null): PlaygroundState {
     if (snapshot.state.phase === "ended") return { active: false, waiting: false };
     if (me === null) return { active: true, waiting: false };
-    const mine = displayedActivePlayer(snapshot) === me;
-    return { active: mine, waiting: !mine };
+    return { active: true, waiting: displayedActivePlayer(snapshot) !== me };
 }

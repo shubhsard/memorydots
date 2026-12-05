@@ -57,3 +57,8 @@ export const SHOW_GUESS_MARK = true;
 // are quicker, so a tap still gets an immediate answer.
 export const MARK_FADE_MS = 250;
 export const TAP_MARK_FADE_MS = 120;
+
+// The veil over the dots while it is the other player's turn ("you cannot tap now"). A neutral dark veil
+// dims the dots, so blue dots a player has tapped still stand out from the white ones. For the earlier blue tint,
+// use "rgb(59 130 246 / 30%)".
+export const WAIT_VEIL = "rgb(0 0 0 / 50%)";

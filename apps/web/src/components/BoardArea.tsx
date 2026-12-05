@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { TURN_FADE_MS } from "../game/config";
+import { TURN_FADE_MS, WAIT_VEIL } from "../game/config";
 
 interface BoardAreaProps {
-    /** True while it is this screen's turn (or a shared screen's live round): the blue border. */
+    /** True while a game is on: the blue border, for the whole round whoever's turn it is. */
     active?: boolean;
-    /** True while this screen's player waits for the other: a blue overlay on the dots. */
+    /** True while it is the other player's turn: a veil over the dots, since this screen cannot tap. */
     waiting?: boolean;
     children: ReactNode;
 }
@@ -13,7 +13,7 @@ interface BoardAreaProps {
 // largest square that fits both that height and the width (cqw/cqh are the size of this area),
 // capped at 20rem so the dots stay close together. The page therefore never needs to scroll.
 // min-h-60 is a floor: on an extremely short screen the page scrolls rather than shrinking the board further.
-// The border and the overlay fade over TURN_FADE_MS instead of switching, so a change of turn is not jerky.
+// The border and the veil fade over TURN_FADE_MS instead of switching, so a change of turn is not jerky.
 export default function BoardArea({ active = false, waiting = false, children }: BoardAreaProps) {
     const fade = { transitionDuration: `${TURN_FADE_MS}ms` };
     return (
@@ -24,12 +24,12 @@ export default function BoardArea({ active = false, waiting = false, children }:
                     style={{ width: "min(100cqw, 100cqh, 20rem)", ...fade }}
                 >
                     {children}
-                    {/* Always in the page, so it can fade in and out. Only a tint: the guide message names
-                        whose turn it is, so colour is not the only cue. */}
+                    {/* Always in the page, so it can fade in and out. It only dims: the guide message and the
+                        avatar ring name whose turn it is, so colour is not the only cue. */}
                     <div
                         aria-hidden="true"
-                        className={`pointer-events-none absolute inset-0 rounded-2xl bg-blue-500/30 transition-opacity motion-reduce:transition-none ${waiting ? "opacity-100" : "opacity-0"}`}
-                        style={fade}
+                        className={`pointer-events-none absolute inset-0 rounded-2xl transition-opacity motion-reduce:transition-none ${waiting ? "opacity-100" : "opacity-0"}`}
+                        style={{ ...fade, backgroundColor: WAIT_VEIL }}
                     />
                 </div>
             </div>
