@@ -8,7 +8,7 @@ import type { DotMark, DotTone, DotView } from "../game/boardModel";
 const TONE: Record<DotTone, string> = {
     idle: "bg-white text-blue-600",
     dim: "bg-white/40 text-white",
-    tapped: "text-white", // its background is its resting shade of blue, set inline
+    tapped: "text-blue-900", // dark navy numbers read on every shade; the background is the resting shade, set inline
     blue: "bg-blue-500 text-white",
     red: "bg-red-600 text-white",
 };
@@ -64,6 +64,14 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                                 : undefined
                         }
                     >
+                        {view.number !== undefined && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute inset-0 flex items-center justify-center tabular-nums"
+                            >
+                                {view.number}
+                            </span>
+                        )}
                         {MARKS.map(({ mark, glyph, fadeMs }) => (
                             <span
                                 key={mark}

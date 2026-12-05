@@ -18,6 +18,8 @@ export interface DotView {
     tappable: boolean;
     /** For a tapped dot: how deep its resting blue is, from 0 (white) to 1 (full blue). See shade.ts. */
     shade?: number;
+    /** For a tapped dot: its place in the sequence, 1 for the first. A screen may choose not to show it. */
+    number?: number;
     /** The dot that was just added: it is ringed, so the player can see their turn is over. */
     added?: boolean;
 }
@@ -50,14 +52,18 @@ export function getDotViews(snapshot: Snapshot, guessMark: boolean = SHOW_GUESS_
     // How many dots this turn covers, the one still to be added included. The turn's length does not
     // change between its first tap and the handoff, so the shades never jump when the dot is added.
     const turnLength = handoff !== null ? state.sequence.length : state.sequence.length + 1;
-    const tappedView = (dot: number, extra: Partial<DotView> = {}): DotView => ({
-        dot,
-        tone: "tapped",
-        mark: "none",
-        tappable: false,
-        shade: restShade(state.sequence.indexOf(dot), turnLength),
-        ...extra,
-    });
+    const tappedView = (dot: number, extra: Partial<DotView> = {}): DotView => {
+        const place = state.sequence.indexOf(dot);
+        return {
+            dot,
+            tone: "tapped",
+            mark: "none",
+            tappable: false,
+            shade: restShade(place, turnLength),
+            number: place + 1,
+            ...extra,
+        };
+    };
 
     // After a wrong tap: the tapped dot shows a red cross and the right dot shows blue.
     const wrongTap =
@@ -89,8 +95,9 @@ export function dotLabel(view: DotView, columns: number): string {
     const row = Math.floor(view.dot / columns) + 1;
     const col = (view.dot % columns) + 1;
     const where = `Row ${row}, column ${col}`;
-    if (view.added) return `${where}, the new dot`;
-    if (view.tone === "tapped") return `${where}, replayed correctly`;
+    const numbered = view.number !== undefined ? `, number ${view.number}` : "";
+    if (view.added) return `${where}${numbered}, the new dot`;
+    if (view.tone === "tapped") return `${where}${numbered}, replayed correctly`;
     switch (view.mark) {
         case "plus":
             return `${where}, available to add`;

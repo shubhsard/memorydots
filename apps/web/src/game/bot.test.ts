@@ -1,184 +1,222 @@
 import { describe, expect, test } from "vitest";
-import { applyEvent, createGame } from "@memorydots/engine";
-import type { EngineConfig, GameEvent, GameState } from "@memorydots/engine";
-import { botNextTap, botTapDelayMs, replayRhythmMs } from "./bot";
-import { BOT_ADD_PAUSE_MS, BOT_DEFAULT_GAP_MS, BOT_MAX_GAP_MS, BOT_MIN_GAP_MS, LOCAL_CONFIG } from "./config";
-import type { Random } from "./bot";
-
-const small: EngineConfig = {
-    levels: [{ levelNumber: 1, levelType: "grid", dotCount: 4 }],
-    playerCount: 2,
-    idleMs: 10_000,
-    countdownMs: 10_000,
-};
+import type { EngineConfig, GameEvent } from "@memorydots/engine";
+import { dotLabel, getColumns, getDotViews, getIdleDotViews } from "./boardModel";
+import type { DotView } from "./boardModel";
+import { LOCAL_CONFIG, REST_SHADE_FIRST, REST_SHADE_LAST } from "./config";
+import { restShade } from "./shade";
+import { snapshotAfter as run } from "./testSupport";
 
 const tap = (player: number, dot: number): GameEvent => ({ type: "tap", player, dot });
 
-// Plays events through the real engine, like the other test helpers in this folder.
-function play(config: EngineConfig, events: GameEvent[]): GameState {
-    let state = createGame(config);
-    for (const event of events) state = applyEvent(config, state, event).state;
-    return state;
-}
+const tappable = (views: DotView[]) => views.filter((v) => v.tappable).length;
 
-// A small deterministic random source (mulberry32), so a "random" game can be repeated exactly.
-function seeded(seed: number): Random {
-    let a = seed;
-    return () => {
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
+describe("getColumns", () => {
+    test("makes a roughly square grid", () => {
+        expect(getColumns(25)).toBe(5);
+        expect(getColumns(9)).toBe(3);
+        expect(getColumns(4)).toBe(2);
+        expect(getColumns(8)).toBe(3);
+    });
+});
 
-const neverCalled: Random = () => {
-    throw new Error("random must not be used here");
-};
+describe("getIdleDotViews", () => {
+    test("the empty board has every dot dim and untappable", () => {
+        const views = getIdleDotViews(25);
+        expect(views.length).toBe(25);
+        expect(views.every((v) => v.tone === "dim" && v.mark === "none" && !v.tappable)).toBe(true);
+    });
+});
 
-describe("botNextTap", () => {
-    test("does nothing when it is not the bot's turn", () => {
-        const state = createGame(LOCAL_CONFIG); // player 0 starts
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => 0)).toBeNull();
+describe("getDotViews", () => {
+    test("turn 1 has no replay: every dot shows a plus and is tappable", () => {
+        const views = getDotViews(run(LOCAL_CONFIG, []));
+        expect(views.length).toBe(25);
+        expect(views.every((v) => v.mark === "plus" && v.tone === "idle" && v.tappable)).toBe(true);
     });
 
-    test("does nothing once the round has ended", () => {
-        const state = play(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]); // wrong tap by player 1
-        expect(state.phase).toBe("ended");
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => 0)).toBeNull();
-        expect(botNextTap(LOCAL_CONFIG, state, 0, () => 0)).toBeNull();
+    test("once the handoff is over the next player's board is fresh", () => {
+        const fresh = getDotViews(run(LOCAL_CONFIG, [tap(0, 3)])); // P1 now replays [3]
+        expect(tappable(fresh)).toBe(25);
+        expect(fresh.every((v) => v.mark === "ask" && v.tone === "idle")).toBe(true);
     });
 
-    test("add phase: picks only dots that are not in the sequence", () => {
-        const state = createGame(LOCAL_CONFIG, 1); // the bot starts and adds the first dot
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => 0)).toBe(0);
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => 0.999)).toBe(24);
-
-        const after = play(LOCAL_CONFIG, [tap(0, 0), tap(1, 0)]); // sequence [0]; the bot adds next
-        expect(after.phase).toBe("add");
-        expect(botNextTap(LOCAL_CONFIG, after, 1, () => 0)).toBe(1); // 0 is used, so lowest free is 1
-        expect(botNextTap(LOCAL_CONFIG, after, 1, () => 0.999)).toBe(24);
+    test("with the guess mark switched off, a replaying board has plain dots", () => {
+        const fresh = getDotViews(run(LOCAL_CONFIG, [tap(0, 3)]), false);
+        expect(fresh.every((v) => v.mark === "none" && v.tone === "idle" && v.tappable)).toBe(true);
     });
 
-    test("add phase: every free dot can be chosen, and no used dot ever is", () => {
-        const state = play(LOCAL_CONFIG, [tap(0, 5), tap(1, 5)]);
-        const used = new Set(state.sequence);
-        const free = Array.from({ length: 25 }, (_, d) => d).filter((d) => !used.has(d));
-        const picked = new Set<number>();
-        for (let i = 0; i < free.length; i++) {
-            // Spread the random value evenly across [0, 1): one sample per free dot.
-            const dot = botNextTap(LOCAL_CONFIG, state, 1, () => (i + 0.5) / free.length);
-            expect(dot).not.toBeNull();
-            expect(used.has(dot as number)).toBe(false);
-            picked.add(dot as number);
-        }
-        expect(picked).toEqual(new Set(free));
+    test("during the handoff the new dot is ringed and nothing is tappable", () => {
+        const afterAdd = run(LOCAL_CONFIG, [tap(0, 3)]);
+        const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 3, endsAt: 1_000 } });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, number: 1, added: true });
+        expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
+        expect(tappable(views)).toBe(0);
     });
 
-    test("add phase: with one dot left, it picks that dot", () => {
-        // 4 dots. Player 0 adds 0; player 1 replays it and adds 1; player 0 replays both and adds 2;
-        // player 1 replays all three and must now add the only dot left, 3.
-        const state = play(small, [
-            tap(0, 0),
-            tap(1, 0), tap(1, 1),
-            tap(0, 0), tap(0, 1), tap(0, 2),
-            tap(1, 0), tap(1, 1), tap(1, 2),
+    test("during the handoff the dots tapped this turn keep their shades, and only the new dot is ringed", () => {
+        // P0 added 3; P1 replayed it and added 7. The sequence is [3, 7].
+        const afterAdd = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7)]);
+        const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 1, dot: 7, endsAt: 1_000 } });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_FIRST, number: 1 });
+        expect(views[7]).toEqual({ dot: 7, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, number: 2, added: true });
+        expect(views.filter((v) => v.added).length).toBe(1);
+        expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
+    });
+
+    test("a dot's shade does not change between its replay, the add phase and the handoff", () => {
+        // P0 replays [3, 7] then adds 12. Dot 3 is the first of three taps in that turn.
+        const events = [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 7)];
+        const adding = getDotViews(run(LOCAL_CONFIG, events))[3].shade;
+        const replaying = getDotViews(run(LOCAL_CONFIG, events.slice(0, 4)))[3].shade;
+        const afterAdd = run(LOCAL_CONFIG, [...events, tap(0, 12)]);
+        const handoff = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 12, endsAt: 1_000 } })[3].shade;
+        expect(adding).toBe(restShade(0, 3));
+        expect(replaying).toBe(adding);
+        expect(handoff).toBe(adding);
+    });
+
+    test("during a replay, tapped dots rest in blue; the rest stay tappable", () => {
+        const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3)]); // P0 replaying [3,7], 1 done
+        expect(snap.state.phase).toBe("replay");
+        expect(snap.state.replayIndex).toBe(1);
+        const views = getDotViews(snap);
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 3), number: 1 });
+        expect(views[7]).toEqual({ dot: 7, tone: "idle", mark: "ask", tappable: true }); // not given away
+        expect(tappable(views)).toBe(24);
+    });
+
+    test("the guess mark gives nothing away: every dot not yet replayed looks the same", () => {
+        const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3)]); // P0 replaying [3,7], 1 done
+        const marks = getDotViews(snap).filter((v) => v.tappable).map((v) => v.mark);
+        expect(marks.length).toBe(24);
+        expect(new Set(marks)).toEqual(new Set(["ask"]));
+    });
+
+    test("once the whole sequence is replayed, the other dots show a plus", () => {
+        const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]); // P1 replayed [3], now adds
+        expect(snap.state.phase).toBe("add");
+        const views = getDotViews(snap);
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2), number: 1 });
+        expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "plus", tappable: true });
+        expect(tappable(views)).toBe(24);
+    });
+
+    test("a wrong tap shows a red cross on the tapped dot and blue on the right one", () => {
+        const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]); // should have been 3
+        expect(snap.state.phase).toBe("ended");
+        const views = getDotViews(snap);
+        expect(views[9]).toEqual({ dot: 9, tone: "red", mark: "cross", tappable: false });
+        expect(views[3]).toEqual({ dot: 3, tone: "blue", mark: "none", tappable: false });
+        expect(tappable(views)).toBe(0);
+        expect(views[0]).toEqual({ dot: 0, tone: "dim", mark: "none", tappable: false });
+    });
+
+    test("a stall timeout mid-replay keeps the tapped dots and makes nothing tappable", () => {
+        const snap = run(LOCAL_CONFIG, [
+            tap(0, 3),
+            tap(1, 3),
+            tap(1, 7),
+            tap(0, 3),
+            { type: "timeout", player: 0 },
         ]);
-        expect(state.phase).toBe("add");
-        expect(state.activePlayer).toBe(1);
-        expect(botNextTap(small, state, 1, () => 0)).toBe(3);
-        expect(botNextTap(small, state, 1, () => 0.999)).toBe(3);
+        expect(snap.state.phase).toBe("ended");
+        const views = getDotViews(snap);
+        expect(views[3].tone).toBe("tapped");
+        expect(views.some((v) => v.mark === "cross")).toBe(false);
+        expect(tappable(views)).toBe(0);
     });
 
-    test("replay phase: taps the sequence in order and never uses randomness", () => {
-        let state = play(LOCAL_CONFIG, [tap(0, 7), tap(1, 7), tap(1, 2), tap(0, 7), tap(0, 2), tap(0, 20)]);
-        // Sequence is [7, 2, 20]; player 1 is replaying it.
-        expect(state.phase).toBe("replay");
-        expect(state.activePlayer).toBe(1);
-        for (const expected of [7, 2, 20]) {
-            const dot = botNextTap(LOCAL_CONFIG, state, 1, neverCalled);
-            expect(dot).toBe(expected);
-            state = applyEvent(LOCAL_CONFIG, state, tap(1, dot as number)).state;
-        }
-        expect(state.phase).toBe("add"); // the whole sequence replayed: now it adds
-    });
-
-    test("works for either player index", () => {
-        const state = createGame(LOCAL_CONFIG, 0);
-        expect(botNextTap(LOCAL_CONFIG, state, 0, () => 0)).toBe(0);
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => 0)).toBeNull();
-    });
-
-    test("a random source outside [0, 1) can never pick outside the free dots", () => {
-        const state = createGame(LOCAL_CONFIG, 1);
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => 1)).toBe(24);
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => 5)).toBe(24);
-        expect(botNextTap(LOCAL_CONFIG, state, 1, () => -3)).toBe(0);
-    });
-
-    test("never forgets: two bots play a whole round to Perfect Recall without a rejected move", () => {
-        for (let seed = 1; seed <= 50; seed++) {
-            const random = seeded(seed);
-            let state = createGame(LOCAL_CONFIG, seed % 2);
-            let steps = 0;
-            while (state.phase !== "ended") {
-                const player = state.activePlayer;
-                const dot = botNextTap(LOCAL_CONFIG, state, player, random);
-                expect(dot).not.toBeNull();
-                const { state: next, outcome } = applyEvent(LOCAL_CONFIG, state, tap(player, dot as number));
-                expect(outcome.kind).not.toBe("rejected");
-                state = next;
-                steps++;
-                expect(steps).toBeLessThan(2_000); // a 25-dot round is 25 adds plus 325 replay taps
-            }
-            expect(state.result).toEqual({ kind: "perfect_recall" });
-            expect(state.sequence.length).toBe(25);
-        }
+    test("Perfect Recall leaves every dot tapped, deeper the later it came, and nothing tappable", () => {
+        const small: EngineConfig = {
+            levels: [{ levelNumber: 1, levelType: "grid", dotCount: 4 }],
+            playerCount: 2,
+            idleMs: 10_000,
+            countdownMs: 10_000,
+        };
+        const snap = run(small, [
+            tap(0, 2),
+            tap(1, 2), tap(1, 0),
+            tap(0, 2), tap(0, 0), tap(0, 3),
+            tap(1, 2), tap(1, 0), tap(1, 3), tap(1, 1),
+            tap(0, 2), tap(0, 0), tap(0, 3), tap(0, 1),
+        ]);
+        expect(snap.state.result).toEqual({ kind: "perfect_recall" });
+        const views = getDotViews(snap);
+        expect(views.every((v) => v.tone === "tapped" && v.mark === "none" && !v.tappable)).toBe(true);
+        // The sequence is [2, 0, 3, 1]: each dot rests deeper than the one before it.
+        const shades = [2, 0, 3, 1].map((dot) => views[dot].shade as number);
+        expect(shades[0]).toBeLessThan(shades[1]);
+        expect(shades[1]).toBeLessThan(shades[2]);
+        expect(shades[2]).toBeLessThan(shades[3]);
     });
 });
 
-describe("replayRhythmMs", () => {
-    test("needs at least two taps to have a gap", () => {
-        expect(replayRhythmMs([])).toBeNull();
-        expect(replayRhythmMs([5_000])).toBeNull();
+describe("numbers on the dots", () => {
+    test("a tapped dot carries its place in the sequence, and untapped dots carry none", () => {
+        // P0 added 3; P1 replayed it and added 7; P0 has replayed 3 so far.
+        const views = getDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3)]));
+        expect(views[3].number).toBe(1);
+        expect(views[7].number).toBeUndefined(); // 7 is next, not yet tapped
+        expect(views[0].number).toBeUndefined();
     });
 
-    test("is the gap between taps when it is steady", () => {
-        expect(replayRhythmMs([0, 700, 1_400, 2_100])).toBe(700);
+    test("in the add phase the whole sequence is numbered in order", () => {
+        const views = getDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 7)]));
+        expect(views[3].number).toBe(1);
+        expect(views[7].number).toBe(2);
+        expect(views.filter((v) => v.number !== undefined).length).toBe(2);
     });
 
-    test("the median ignores one long hesitation", () => {
-        // Gaps are 500, 5000, 500: the pause in the middle does not make the bot slow down.
-        expect(replayRhythmMs([0, 500, 5_500, 6_000])).toBe(500);
+    test("the added dot gets the next number, during the handoff too", () => {
+        const afterAdd = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7)]);
+        const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 1, dot: 7, endsAt: 1_000 } });
+        expect([views[3].number, views[7].number]).toEqual([1, 2]);
     });
 
-    test("with an even number of gaps it is the mean of the two middle ones", () => {
-        expect(replayRhythmMs([0, 400, 1_200])).toBe(600); // gaps 400 and 800
+    test("Perfect Recall numbers every dot of the sequence in order", () => {
+        const four: EngineConfig = { ...LOCAL_CONFIG, levels: [{ levelNumber: 1, levelType: "grid", dotCount: 4 }] };
+        const views = getDotViews(run(four, [
+            tap(0, 2),
+            tap(1, 2), tap(1, 0),
+            tap(0, 2), tap(0, 0), tap(0, 3),
+            tap(1, 2), tap(1, 0), tap(1, 3), tap(1, 1),
+            tap(0, 2), tap(0, 0), tap(0, 3), tap(0, 1),
+        ]));
+        expect([2, 0, 3, 1].map((dot) => views[dot].number)).toEqual([1, 2, 3, 4]);
     });
 
-    test("never faster or slower than the bot's limits", () => {
-        expect(replayRhythmMs([0, 50])).toBe(BOT_MIN_GAP_MS);
-        expect(replayRhythmMs([0, 0])).toBe(BOT_MIN_GAP_MS);
-        expect(replayRhythmMs([0, 9_000])).toBe(BOT_MAX_GAP_MS);
+    test("a wrong tap keeps the numbers of the dots already tapped, and numbers neither dot involved", () => {
+        // P0 added 3; P1 replayed it, added 7; P0 replays 3 correctly, then taps 9 instead of 7.
+        const views = getDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 9)]));
+        expect(views[3].number).toBe(1);
+        expect(views[9].number).toBeUndefined(); // the wrong dot shows a cross
+        expect(views[7].number).toBeUndefined(); // the right dot is revealed, not numbered
     });
 });
 
-describe("botTapDelayMs", () => {
-    const replaying = play(LOCAL_CONFIG, [tap(0, 3)]); // player 1 is replaying
-    const adding = play(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]); // player 1 now adds
-
-    test("replaying: the player's pace, or the default when there is none yet", () => {
-        expect(botTapDelayMs(replaying, 800)).toBe(800);
-        expect(botTapDelayMs(replaying, null)).toBe(BOT_DEFAULT_GAP_MS);
-    });
-
-    test("adding: a fixed pause, whatever the player's pace", () => {
-        expect(botTapDelayMs(adding, 800)).toBe(BOT_ADD_PAUSE_MS);
-        expect(botTapDelayMs(adding, null)).toBe(BOT_ADD_PAUSE_MS);
-    });
-
-    test("the pause before adding is longer than any replay gap", () => {
-        expect(BOT_ADD_PAUSE_MS).toBeGreaterThan(BOT_MAX_GAP_MS);
-        expect(BOT_ADD_PAUSE_MS).toBeGreaterThan(BOT_DEFAULT_GAP_MS);
+describe("dotLabel", () => {
+    test("describes position and state without relying on colour", () => {
+        const view = (over: Partial<DotView>): DotView => ({
+            dot: 7,
+            tone: "idle",
+            mark: "none",
+            tappable: true,
+            ...over,
+        });
+        expect(dotLabel(view({}), 5)).toBe("Row 2, column 3");
+        expect(dotLabel(view({ tone: "tapped", shade: 0.4, tappable: false }), 5)).toBe(
+            "Row 2, column 3, replayed correctly"
+        );
+        expect(dotLabel(view({ tone: "tapped", shade: 0.4, number: 3, tappable: false }), 5)).toBe(
+            "Row 2, column 3, number 3, replayed correctly"
+        );
+        expect(dotLabel(view({ tone: "tapped", shade: 0.55, number: 4, tappable: false, added: true }), 5)).toBe(
+            "Row 2, column 3, number 4, the new dot"
+        );
+        expect(dotLabel(view({ mark: "plus" }), 5)).toBe("Row 2, column 3, available to add");
+        expect(dotLabel(view({ mark: "cross", tone: "red", tappable: false }), 5)).toBe(
+            "Row 2, column 3, wrong tap"
+        );
+        expect(dotLabel(view({ tone: "dim", tappable: false }), 5)).toBe("Row 2, column 3, not available");
     });
 });

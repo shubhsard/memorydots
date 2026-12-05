@@ -64,12 +64,13 @@ button {
   }
 }
 
-/* A tapped dot starts at full blue and fades to its resting shade. There is no end keyframe on purpose:
-   the dot's own background colour, set from its place in the sequence, is where it comes to rest.
-   The duration is set from TAP_FADE_MS. */
+/* A tapped dot starts at full blue with a white number and fades to its resting shade with a dark navy
+   number. There is no end keyframe on purpose: the dot's own background colour (set from its place in the
+   sequence) and text colour are where it comes to rest. The duration is set from TAP_FADE_MS. */
 @keyframes dot-tapped {
   from {
     background-color: var(--color-blue-500, #3b82f6);
+    color: #ffffff;
   }
 }
 

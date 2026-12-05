@@ -48,7 +48,7 @@ describe("getDotViews", () => {
     test("during the handoff the new dot is ringed and nothing is tappable", () => {
         const afterAdd = run(LOCAL_CONFIG, [tap(0, 3)]);
         const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 3, endsAt: 1_000 } });
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, added: true });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, number: 1, added: true });
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
         expect(tappable(views)).toBe(0);
     });
@@ -57,8 +57,8 @@ describe("getDotViews", () => {
         // P0 added 3; P1 replayed it and added 7. The sequence is [3, 7].
         const afterAdd = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7)]);
         const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 1, dot: 7, endsAt: 1_000 } });
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_FIRST });
-        expect(views[7]).toEqual({ dot: 7, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, added: true });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_FIRST, number: 1 });
+        expect(views[7]).toEqual({ dot: 7, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, number: 2, added: true });
         expect(views.filter((v) => v.added).length).toBe(1);
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
     });
@@ -80,7 +80,7 @@ describe("getDotViews", () => {
         expect(snap.state.phase).toBe("replay");
         expect(snap.state.replayIndex).toBe(1);
         const views = getDotViews(snap);
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 3) });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 3), number: 1 });
         expect(views[7]).toEqual({ dot: 7, tone: "idle", mark: "ask", tappable: true }); // not given away
         expect(tappable(views)).toBe(24);
     });
@@ -96,7 +96,7 @@ describe("getDotViews", () => {
         const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]); // P1 replayed [3], now adds
         expect(snap.state.phase).toBe("add");
         const views = getDotViews(snap);
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2), number: 1 });
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "plus", tappable: true });
         expect(tappable(views)).toBe(24);
     });
@@ -151,6 +151,49 @@ describe("getDotViews", () => {
     });
 });
 
+describe("numbers on the dots", () => {
+    test("a tapped dot carries its place in the sequence, and untapped dots carry none", () => {
+        // P0 added 3; P1 replayed it and added 7; P0 has replayed 3 so far.
+        const views = getDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3)]));
+        expect(views[3].number).toBe(1);
+        expect(views[7].number).toBeUndefined(); // 7 is next, not yet tapped
+        expect(views[0].number).toBeUndefined();
+    });
+
+    test("in the add phase the whole sequence is numbered in order", () => {
+        const views = getDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 7)]));
+        expect(views[3].number).toBe(1);
+        expect(views[7].number).toBe(2);
+        expect(views.filter((v) => v.number !== undefined).length).toBe(2);
+    });
+
+    test("the added dot gets the next number, during the handoff too", () => {
+        const afterAdd = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7)]);
+        const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 1, dot: 7, endsAt: 1_000 } });
+        expect([views[3].number, views[7].number]).toEqual([1, 2]);
+    });
+
+    test("Perfect Recall numbers every dot of the sequence in order", () => {
+        const four: EngineConfig = { ...LOCAL_CONFIG, levels: [{ levelNumber: 1, levelType: "grid", dotCount: 4 }] };
+        const views = getDotViews(run(four, [
+            tap(0, 2),
+            tap(1, 2), tap(1, 0),
+            tap(0, 2), tap(0, 0), tap(0, 3),
+            tap(1, 2), tap(1, 0), tap(1, 3), tap(1, 1),
+            tap(0, 2), tap(0, 0), tap(0, 3), tap(0, 1),
+        ]));
+        expect([2, 0, 3, 1].map((dot) => views[dot].number)).toEqual([1, 2, 3, 4]);
+    });
+
+    test("a wrong tap keeps the numbers of the dots already tapped, and numbers neither dot involved", () => {
+        // P0 added 3; P1 replayed it, added 7; P0 replays 3 correctly, then taps 9 instead of 7.
+        const views = getDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 9)]));
+        expect(views[3].number).toBe(1);
+        expect(views[9].number).toBeUndefined(); // the wrong dot shows a cross
+        expect(views[7].number).toBeUndefined(); // the right dot is revealed, not numbered
+    });
+});
+
 describe("dotLabel", () => {
     test("describes position and state without relying on colour", () => {
         const view = (over: Partial<DotView>): DotView => ({
@@ -164,8 +207,11 @@ describe("dotLabel", () => {
         expect(dotLabel(view({ tone: "tapped", shade: 0.4, tappable: false }), 5)).toBe(
             "Row 2, column 3, replayed correctly"
         );
-        expect(dotLabel(view({ tone: "tapped", shade: 0.55, tappable: false, added: true }), 5)).toBe(
-            "Row 2, column 3, the new dot"
+        expect(dotLabel(view({ tone: "tapped", shade: 0.4, number: 3, tappable: false }), 5)).toBe(
+            "Row 2, column 3, number 3, replayed correctly"
+        );
+        expect(dotLabel(view({ tone: "tapped", shade: 0.55, number: 4, tappable: false, added: true }), 5)).toBe(
+            "Row 2, column 3, number 4, the new dot"
         );
         expect(dotLabel(view({ mark: "plus" }), 5)).toBe("Row 2, column 3, available to add");
         expect(dotLabel(view({ mark: "cross", tone: "red", tappable: false }), 5)).toBe(

@@ -39,7 +39,7 @@ describe("viewerDotViews", () => {
 
         // Player 1 has replayed dot 3 and now adds; player 0 watches.
         const after = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), 0);
-        expect(after[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) });
+        expect(after[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) }); // the waiting player gets no number
         expect(after[5]).toEqual({ dot: 5, tone: "idle", mark: "plus", tappable: false });
     });
 
@@ -54,6 +54,47 @@ describe("viewerDotViews", () => {
         const s = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]); // wrong tap
         expect(tappableCount(s, 0)).toBe(0);
         expect(tappableCount(s, 1)).toBe(0);
+    });
+});
+
+describe("numbers on the board", () => {
+    // P0 added 3, P1 replayed it and added 7, and P0 has replayed 3 so far: P0 is mid-replay.
+    const midReplay = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3)]);
+
+    test("a shared screen shows the numbers", () => {
+        expect(viewerDotViews(midReplay, null)[3].number).toBe(1);
+    });
+
+    test("the player whose turn it is sees their numbers", () => {
+        expect(viewerDotViews(midReplay, 0)[3].number).toBe(1);
+    });
+
+    test("the waiting player sees the blue dots but not the numbers", () => {
+        const views = viewerDotViews(midReplay, 1);
+        expect(views[3].tone).toBe("tapped");
+        expect(views[3].shade).toBe(restShade(0, 3));
+        expect(views[3].number).toBeUndefined();
+    });
+
+    test("unless the setting shows them to the waiting player too", () => {
+        expect(viewerDotViews(midReplay, 1, true)[3].number).toBe(1);
+    });
+
+    test("during the handoff the adder still sees their numbers and the other player does not", () => {
+        const s = withHandoff(run(LOCAL_CONFIG, [tap(0, 3)]), 0, 3);
+        expect(viewerDotViews(s, 0)[3].number).toBe(1);
+        expect(viewerDotViews(s, 1)[3].number).toBeUndefined();
+    });
+
+    test("once the round has ended both players see the numbers", () => {
+        const ended = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 9)]);
+        expect(viewerDotViews(ended, 0)[3].number).toBe(1);
+        expect(viewerDotViews(ended, 1)[3].number).toBe(1);
+    });
+
+    test("the numbers do not change what is tappable", () => {
+        expect(viewerDotViews(midReplay, 1).some((v) => v.tappable)).toBe(false);
+        expect(viewerDotViews(midReplay, 0).filter((v) => v.tappable).length).toBe(24); // every dot not yet tapped
     });
 });
 
