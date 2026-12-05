@@ -52,10 +52,12 @@ export const TURN_FADE_MS = 300;
 // How long the red cross on a wrong tap takes to fade in. It answers a tap, so it is quick.
 export const TAP_MARK_FADE_MS = 120;
 
-// The veil over the dots while it is the other player's turn ("you cannot tap now"). A neutral dark veil
-// dims the dots, so blue dots a player has tapped still stand out from the white ones. For the earlier blue tint,
-// use "rgb(59 130 246 / 30%)".
-export const WAIT_VEIL = "rgb(0 0 0 / 50%)";
+// The overlay on the dots while it is the other player's turn ("you cannot tap now"): a light wash of the brand
+// blue that leaves every dot clearly visible, fading in and out over WAIT_VEIL_FADE_MS. Tapped dots stay
+// distinguishable from white ones by their numbers, so the wash may be blue. Lower the percentage for a
+// fainter wash; a dark alternative is "rgb(0 0 0 / 50%)", which dims the dots instead.
+export const WAIT_VEIL = "rgb(59 130 246 / 20%)";
+export const WAIT_VEIL_FADE_MS = 400;
 
 // Tapped dots. A dot flashes full blue when it is tapped and fades over TAP_FADE_MS to a resting shade of
 // blue, which stays until the turn passes. The shade grows with the dot's place in the sequence, from
