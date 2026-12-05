@@ -60,18 +60,18 @@ This is the single source of truth for what memorydots is and how it behaves. It
 
 **A turn \[D\].**
 
-1. **Replay phase.** The active player taps the array from the first dot, in order, from memory. Every dot not yet replayed shows a question mark, meaning "which one is it?". Each correct tap turns that dot's question mark into a tick, and the dot then dims and is not tappable again for the rest of the turn. Turn 1 has an empty array, so it has no replay phase.
+1. **Replay phase.** The active player taps the array from the first dot, in order, from memory. Every dot not yet replayed shows a question mark, meaning "which one is it?". Each correct tap flashes that dot full blue, which then fades slowly to a resting shade of blue (see Dot states); the dot has no mark any more and is not tappable again for the rest of the turn. Turn 1 has an empty array, so it has no replay phase.
 2. **Add phase.** Once the number of correct taps equals the array length, the question marks on the remaining untapped dots fade into plus signs, meaning "pick any of these". The game does not announce this in any other way, apart from a short guide message (see section 8).
-3. The player taps one dot. It flashes green and keeps a plus mark, and the plus signs and ticks on all other dots fade out first, so the new dot stands out. When the turn passes, question marks fade in for the next player. Marks always fade in and out rather than switching, so no dot changes abruptly.
-4. **Handoff \[D\].** For 1 second the board holds: the player who added the dot stays highlighted as the active player, nobody can tap, the guide message reads "Player 1 added a dot", and the new dot fades from green to white. Then the turn transfers. The board is fresh for the next player: every dot is tappable, and their stall clock starts only now.
+3. The player taps one dot. It flashes full blue like any tapped dot and gets a blue ring, and the plus signs on the other dots fade out, so the new dot stands out. The dots tapped this turn keep their shades. When the turn passes, everything returns to white and question marks fade in for the next player. Marks always fade in and out rather than switching, so no dot changes abruptly.
+4. **Handoff \[D\].** For 1 second the board holds: the player who added the dot stays highlighted as the active player, nobody can tap, the guide message reads "Player 1 added a dot", and the new dot, ringed in blue, fades to its resting shade while the dots tapped this turn keep theirs. Then the turn transfers. The board is fresh for the next player: every dot is tappable, and their stall clock starts only now.
 
 There is no separate replay animation at the switch. The waiting player has watched the active player's taps live, and replaying the sequence would hand over the answer.
 
-**Wrong tap \[D\].** Any wrong tap ends the round immediately, in the MVP (3 hearts is a later idea). Tapping a non-array dot during the replay phase counts as wrong, so players must remember the length of the sequence. The wrong dot shows a red cross and the correct dot shows green for about 2 seconds. Then the result is declared for about 2 seconds, and the rematch request becomes available.
+**Wrong tap \[D\].** Any wrong tap ends the round immediately, in the MVP (3 hearts is a later idea). Tapping a non-array dot during the replay phase counts as wrong, so players must remember the length of the sequence. The wrong dot shows a red cross and the correct dot shows full blue for about 2 seconds. Then the result is declared for about 2 seconds, and the rematch request becomes available.
 
 **Result \[D\].** The first player to make a mistake or stall out loses and the other wins. The winner gets a crown and the loser a red ring on their avatar. If all 25 dots are replayed correctly, the ending is **"Perfect Recall – both players win"**.
 
-**Opponent visibility \[D\].** Each tap by the active player MUST appear on the waiting player's screen in real time: green while pressed, then tick and dim.
+**Opponent visibility \[D\].** Each tap by the active player MUST appear on the waiting player's screen in real time: the dot flashes blue when tapped and fades to its resting shade of blue (decision 29 says how Bot taps differ).
 
 ## 4. Timing and feedback constants
 
@@ -83,8 +83,8 @@ All values below are configuration constants, not hard-coded numbers, so they ca
 | Visible countdown | 10 s, shown on the avatar, ends the round and the opponent wins | All modes | \[D\] |
 | Total stall limit | 20 s (10 s idle + 10 s countdown) | All modes | \[D\] |
 | Timer reset | Any tap by the player whose turn it is resets the idle limit; the clock does not run during the handoff | All modes | \[D\] |
-| Handoff after a dot is added | 1 s: the new dot flashes green and fades, the adder stays highlighted, the board is untappable, then the turn transfers (replaces the earlier 3 s flash) | All modes | \[D\] |
-| Wrong-tap reveal | about 2 s with the correct dot shown green | All modes | \[D\] |
+| Handoff after a dot is added | 1 s: the new dot is ringed in blue, the dots tapped this turn keep their shades, the adder stays highlighted, the board is untappable, then the turn transfers (replaces the earlier 3 s flash) | All modes | \[D\] |
+| Wrong-tap reveal | about 2 s with the correct dot shown in full blue | All modes | \[D\] |
 | Result display | about 2 s, then rematch becomes available | All modes | \[D\] |
 | Bot tap pace | Replays at the median gap of the player's last replay, kept within 0.35 to 1.2 s (0.6 s when there is none yet); 1.5 s before adding its new dot | Bot | \[D\] |
 | Random search | up to 30 s, then offer bot or search again for another 30 s | Random | \[D\] |
@@ -151,17 +151,17 @@ The design file is in Figma and is still incomplete. This section records the be
 **Whose turn.**
 
 - The active player's avatar has a blue ring, and their playground has a blue border.
-- The waiting player's playground has a blue overlay on the dots. The overlay sits on the dots, not on the avatar. In Local there is one shared playground, so there is no overlay: the playground has the blue border while a round is live.
+- The playground has the blue border for the whole round, whoever's turn it is: it says a game is on. The waiting player's playground also has a dark veil over the dots, which says "you cannot tap now"; whose turn it is is shown by the avatar ring and the guide message. The veil sits on the dots, not on the avatar. In Local there is one shared playground, so there is no veil.
 - The countdown and the low-network icon appear on the avatar.
 - The guide bar sits below the playground and above the avatars. It holds a short guide message saying whose turn it is and what to do next, and a row of text links: Leave, and Rematch when available. The message is a screen-reader live announcement. The message box always has room for two lines, a quiet detail line under it is always present (it holds the reach marker once a result is declared and is empty otherwise), and the links row is always present, so the playground never changes size. The guide message MUST NOT reveal how many dots are in the sequence, because players must remember it.
 
-**Dot states.** Dim means not tappable. Full white means tappable. Green is a dot being pressed. Tick means a correct replay tap. Plus is the add-phase cue and the mark on a newly added dot, which fades from green to white during the handoff. Cross is a wrong tap.
+**Dot states.** Dim means not tappable (the landing board and the dots after a round). Full white means tappable. A dot being pressed turns blue. A tapped dot flashes full blue and fades over about 1.5 seconds to a resting shade of blue, from 30% of full blue for the first dot of the turn up to 55% for the newest, and keeps that shade until the turn passes. A question mark marks a dot not yet replayed, and a plus marks the dots to choose from in the add phase, both in dark blue. A tapped dot has no mark, so a state is never carried by colour alone. A white cross on a red dot is a wrong tap. The newly added dot has a blue ring.
 
-**Colours.** Blue is the brand colour: the "memorydots" title, the avatar ring, the active border, the waiting overlay and clickable text such as Leave and Rematch, which is also underlined. Green means pressed or correct. Red means the wrongly tapped dot and the loser's ring. Black is the default dark-mode background. White and its shades are the dots. Dark mode is the default; a light-mode toggle is later. Colour is never the only cue: ticks, crosses, plus signs and the crown carry meaning too.
+**Colours.** Blue is the brand colour: the "memorydots" title, the avatar ring, the border around the playground, the tapped dots and the ring around the newly added dot, and clickable text such as Leave and Rematch, which is also underlined. There is no green. Red means the wrongly tapped dot and the loser's ring. Black is the default dark-mode background. White and its shades are the dots. Dark mode is the default; a light-mode toggle is later. Colour is never the only cue: question marks, plus signs, crosses, the ring on the new dot and the crown carry meaning too.
 
-**Result display.** After a wrong tap the board reveals the wrong dot (red cross) and the correct dot (green) for about 2 seconds, then the result message shows for about 2 seconds, then Rematch becomes available as a text link in the guide bar. Other endings skip the reveal. A crown goes on the winner's avatar and a red ring on the loser's; in the shared ending both players get a crown. In Remote and Random the rematch pop-up flow applies (section 6).
+**Result display.** After a wrong tap the board reveals the wrong dot (red cross) and the correct dot (full blue) for about 2 seconds, then the result message shows for about 2 seconds, then Rematch becomes available as a text link in the guide bar. Other endings skip the reveal. A crown goes on the winner's avatar and a red ring on the loser's; in the shared ending both players get a crown. In Remote and Random the rematch pop-up flow applies (section 6).
 
-**Message wording \[O\].** Current wording, to be settled after playtests: "Add an opponent to start"; "Player 1's turn: tap the dots in order"; "Player 1's turn: pick any dot"; "Player 1 added a dot"; "Wrong tap"; "Player 1 wins: Player 2 tapped the wrong dot" (or "ran out of time", or "left"); "Perfect Recall – both players win". In Remote, Random and Bot the local player's turn would read "Your turn".
+**Message wording \[O\].** Current wording, to be settled after playtests: "Add an opponent to start"; "Player 1's turn: tap the dots in order"; "Player 1's turn: add one new dot"; "Player 1 added a dot"; "Wrong tap"; "Player 1 wins: Player 2 tapped the wrong dot" (or "ran out of time", or "left"); "Perfect Recall – both players win". In Remote, Random and Bot the local player's turn would read "Your turn".
 
 **Screens.** A single-page app with seamless components, not separate page loads: the landing board, Learn Rules, Waiting (Remote link or Random search), Game, Result overlay, Leave dialog, and the messages Room full, Expired link and Offline. The Learn Rules page is separate, written with images, in English.
 
@@ -316,8 +316,8 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 25 | Bot mode wraps the Local transport: a `BotTransport` plays the second seat, waits before every tap (replays and the added dot alike; the pacing is decision 31, which replaced the first rule of 1 s plus a random 0–2 s), and never acts during a handoff or after the round ends. Events from the screen addressed to the bot's seat are dropped | Sections 4, 5, 9 |
 | 26 | The reach marker moves from later ideas into the MVP: "Reached N of 25" is the sequence length when the round ended (25 of 25 for Perfect Recall), shown under the result message in every mode once the result is declared. Nothing is stored; the personal-best display stays declined | Sections 8, 11 |
 | 27 | The guide bar keeps a permanent one-line detail row for the reach marker (about 24 px), so the board never resizes when a round ends | Section 8 |
-| 28 | A screen that belongs to one player (Bot, later Remote and Random) sends its taps as that player. On the other player's turn its dots are untappable and a blue overlay tints them; on its own turn it has the blue border. A shared screen (Local) keeps the border only | Section 8 |
-| 29 | Bot taps appear as a tick at once, without the green "pressed" moment the opponent-visibility rule describes; to revisit for Remote, where real press and release events could exist | Section 8 |
+| 28 | A screen that belongs to one player (Bot, later Remote and Random) sends its taps as that player. On the other player's turn its dots are untappable and a veil dims them (decision 38: the border stays for the whole round). A shared screen (Local) has the border only | Section 8 |
+| 29 | Bot taps flash blue at once, without a separate "pressed" moment the opponent-visibility rule describes; to revisit for Remote, where real press and release events could exist | Section 8 |
 | 30 | \[Planned, not built\] The Learn Rules page gets a bot-vs-bot demo of a short round, reusing the bot transport, alongside or instead of the written rules | Sections 8, 11 |
 
 ### Build decisions (2026-12-04, Bot mode refinements after a phone test)
@@ -325,9 +325,19 @@ These are not blockers. Settle each while building, and record the answer in `do
 | # | Decision | Where in this canon |
 | --- | --- | --- |
 | 31 | The bot copies the player's pace: it replays at the median gap between the player's replay taps in their last replay (the median, so one long hesitation is ignored), kept within 0.35 and 1.2 s, using 0.6 s until it has measured one and remembering the last measured pace across rematches. Before adding its new dot it pauses a fixed 1.5 s so the player can register it; the 1 s handoff after a dot stays. This replaces the random 1 to 3 s delay | Sections 4, 5 |
-| 32 | Every dot of a live board carries a mark: a question mark while a player replays (dots not yet replayed), a tick once replayed, a plus while adding, a red cross on a wrong tap. Marks fade in and out (250 ms; 120 ms for the tick and cross, which answer a tap), and during a handoff the other dots are blank so the new dot stands out. The question mark can be switched off with one setting (`SHOW_GUESS_MARK`) if playtests show it reads as "tap to reveal" | Sections 4, 8 |
-| 33 | A change of turn fades instead of switching: the blue border, the waiting overlay and the avatar rings fade over 300 ms (instant when the system asks for reduced motion) | Section 8 |
+| 32 | Every dot of a live board carries a mark: a question mark while a player replays (dots not yet replayed), a plus while adding, a red cross on a wrong tap; a tapped dot has no mark (decision 35 replaced the tick). Marks fade in and out (250 ms; 120 ms for the cross, which answers a tap), and during a handoff the dots not tapped this turn are blank. The question mark can be switched off with one setting (`SHOW_GUESS_MARK`) if playtests show it reads as "tap to reveal" | Sections 4, 8 |
+| 33 | A change of turn fades instead of switching: the waiting veil and the avatar rings fade over 300 ms, and the border fades only when a round starts or ends (decision 38); all instant when the system asks for reduced motion | Section 8 |
 | 34 | A dialog puts its first focus on the dialog itself, never on its first option, so no opponent looks preselected; keyboard Tab and Escape work as before | Section 8 |
+
+### Build decisions (2026-12-05, Bot mode visual changes after more phone tests)
+
+| # | Decision | Where in this canon |
+| --- | --- | --- |
+| 35 | Tapped dots replace the tick: a tapped dot flashes full blue and fades over 1.5 s to a resting shade of blue that stays until the turn passes. The shade grows with the dot's place in the sequence, from 30% of full blue (first dot) to 55% (newest). The range is fixed, not proportional to the sequence length, so a tapped dot never looks untapped even in a sequence of 25; beyond about 8 dots neighbouring shades cannot be told apart, so only "tapped" and "newest" are readable. A tapped dot has no mark, so state is not carried by colour alone | Sections 4, 8 |
+| 36 | Green is removed from the game. Blue means pressed, tapped, the right dot after a wrong tap, and the ring on the new dot; red stays for a wrong tap and the loser's ring (blue and red stay distinguishable for red-green colour blindness). The question and plus marks are dark blue (blue-600, about 5.2:1) on white dots, and the cross is white on red | Section 8 |
+| 37 | The newly added dot carries a constant 3 px blue ring during the handoff and no mark, so a player can see their turn is over (an older player passed the device in Local mode before adding). Its fade is the same as for other tapped dots, and the dots tapped this turn keep their shades through the handoff | Sections 4, 8 |
+| 38 | The blue border stays for the whole round and says "a game is on"; whose turn it is is shown by the avatar ring and the guide message. The waiting screen gets a dark veil (50% black, one setting) over the dots, which says "you cannot tap now". It is neutral rather than a blue tint so tapped (blue) dots still stand out from white ones. This supersedes the border-follows-the-turn and blue-overlay parts of decisions 28 and 33 | Section 8 |
+| 39 | The add-phase guide message reads "add one new dot" instead of "pick any dot", because an older player passed the device before adding their dot and the ring on the new dot only confirms a finished turn. The wording stays an open item until after more playtests | Section 8 |
 
 ## Appendix A: answers to the five open questions
 
