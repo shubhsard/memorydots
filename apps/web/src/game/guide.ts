@@ -20,6 +20,6 @@ export function guideMessage(snapshot: Snapshot, players: PlayerInfo[]): string 
     return result?.kind === "loss" && result.reason === "wrong_tap" ? "Wrong tap" : "Round over";
   }
   const who = players[state.activePlayer].turnLabel;
-  const action = state.phase === "replay" ? "tap the dots in order" : "pick any dot";
+  const action = state.phase === "replay" ? "tap the dots in order" : "add one new dot";
   return `${who}: ${action}`;
 }

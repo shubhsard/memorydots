@@ -8,16 +8,16 @@ const tap = (player: number, dot: number): GameEvent => ({ type: "tap", player, 
 const guide = (events: GameEvent[]) => guideMessage(snapshotAfter(LOCAL_CONFIG, events), LOCAL_PLAYERS);
 
 describe("guideMessage", () => {
-    test("turn 1: the first player picks any dot", () => {
-        expect(guide([])).toBe("Player 1's turn: pick any dot");
+    test("turn 1: the first player adds a dot", () => {
+        expect(guide([])).toBe("Player 1's turn: add one new dot");
     });
 
     test("the next player is told to replay in order", () => {
         expect(guide([tap(0, 3)])).toBe("Player 2's turn: tap the dots in order");
     });
 
-    test("after a full replay the same player is told to pick any dot", () => {
-        expect(guide([tap(0, 3), tap(1, 3)])).toBe("Player 2's turn: pick any dot");
+    test("after a full replay the same player is told to add one new dot", () => {
+        expect(guide([tap(0, 3), tap(1, 3)])).toBe("Player 2's turn: add one new dot");
     });
 
     test("it never reveals the sequence length while replaying", () => {
