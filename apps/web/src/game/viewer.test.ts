@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "@memorydots/engine";
 import { LOCAL_CONFIG } from "./config";
+import { SHOW_NUMBERS_TO_WAITING } from "./config";
 import { restShade } from "./shade";
 import { snapshotAfter as run } from "./testSupport";
 import { playgroundState, viewerDotViews } from "./viewer";
@@ -38,8 +39,8 @@ describe("viewerDotViews", () => {
         expect(before.every((v) => v.mark === "ask" && !v.tappable)).toBe(true);
 
         // Player 1 has replayed dot 3 and now adds; player 0 watches.
-        const after = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), 0);
-        expect(after[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) }); // the waiting player gets no number
+        const after = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), 0, false); // numbers are tested below
+        expect(after[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) });
         expect(after[5]).toEqual({ dot: 5, tone: "idle", mark: "plus", tappable: false });
     });
 
@@ -69,27 +70,36 @@ describe("numbers on the board", () => {
         expect(viewerDotViews(midReplay, 0)[3].number).toBe(1);
     });
 
-    test("the waiting player sees the blue dots but not the numbers", () => {
-        const views = viewerDotViews(midReplay, 1);
+    test("the waiting player sees the numbers appear when the setting shows them", () => {
+        const views = viewerDotViews(midReplay, 1, true);
+        expect(views[3].tone).toBe("tapped");
+        expect(views[3].shade).toBe(restShade(0, 3));
+        expect(views[3].number).toBe(1);
+    });
+
+    test("with the setting off, the waiting player sees the blue dots but not the numbers", () => {
+        const views = viewerDotViews(midReplay, 1, false);
         expect(views[3].tone).toBe("tapped");
         expect(views[3].shade).toBe(restShade(0, 3));
         expect(views[3].number).toBeUndefined();
     });
 
-    test("unless the setting shows them to the waiting player too", () => {
-        expect(viewerDotViews(midReplay, 1, true)[3].number).toBe(1);
+    test("by default the waiting player follows the SHOW_NUMBERS_TO_WAITING setting", () => {
+        expect(viewerDotViews(midReplay, 1)[3].number !== undefined).toBe(SHOW_NUMBERS_TO_WAITING);
     });
 
-    test("during the handoff the adder still sees their numbers and the other player does not", () => {
+    test("during the handoff the adder sees their numbers; the other player only when the setting shows them", () => {
         const s = withHandoff(run(LOCAL_CONFIG, [tap(0, 3)]), 0, 3);
-        expect(viewerDotViews(s, 0)[3].number).toBe(1);
-        expect(viewerDotViews(s, 1)[3].number).toBeUndefined();
+        expect(viewerDotViews(s, 0, false)[3].number).toBe(1);
+        expect(viewerDotViews(s, 1, false)[3].number).toBeUndefined();
+        expect(viewerDotViews(s, 1, true)[3].number).toBe(1);
     });
 
     test("once the round has ended both players see the numbers", () => {
         const ended = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 9)]);
-        expect(viewerDotViews(ended, 0)[3].number).toBe(1);
-        expect(viewerDotViews(ended, 1)[3].number).toBe(1);
+        expect(viewerDotViews(ended, 0, false)[3].number).toBe(1);
+        expect(viewerDotViews(ended, 1, false)[3].number).toBe(1); // even with the setting off
+        expect(viewerDotViews(ended, 1, true)[3].number).toBe(1);
     });
 
     test("the numbers do not change what is tappable", () => {

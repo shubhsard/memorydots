@@ -71,8 +71,8 @@ export const REST_SHADE_FIRST = 0.3;
 export const REST_SHADE_LAST = 0.55;
 export const TAP_FADE_MS = 1_500;
 
-// Each tapped dot shows its place in the sequence as a number. They show on a shared screen (Local) and on
-// the board of the player whose turn it is, and everywhere once a round has ended. By default they are not
-// shown on the waiting player's screen, so the board does not spell the whole ordered sequence out to the
-// player who must recall it next. Set to true to show them there too.
-export const SHOW_NUMBERS_TO_WAITING = false;
+// Each tapped dot shows its place in the sequence as a number, on every screen: the player whose turn it is
+// sees their own, and the waiting player watches the opponent's numbers appear as they tap. Set to false to
+// hide them on the waiting player's screen, so the board does not spell the whole ordered sequence out to
+// the player who must recall it next. They always show on a shared screen (Local) and once a round has ended.
+export const SHOW_NUMBERS_TO_WAITING = true;
