@@ -2,10 +2,12 @@ import { dotLabel } from "../game/boardModel";
 import { HANDOFF_MS, MARK_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
 import type { DotMark, DotTone, DotView } from "../game/boardModel";
 
+// The text colour is the colour of the marks on that dot. On a white dot the marks are a dark blue
+// (blue-600, about 5:1), so they read as part of the game without drawing the eye; on coloured dots they are white.
 const TONE: Record<DotTone, string> = {
-    idle: "bg-white text-black",
+    idle: "bg-white text-blue-600",
     dim: "bg-white/40 text-white",
-    green: "bg-green-500 text-black",
+    blue: "bg-blue-500 text-white",
     red: "bg-red-600 text-white",
 };
 
@@ -49,7 +51,7 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                             "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-colors motion-reduce:transition-none",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
-                            view.tappable ? "group-active:bg-green-500" : "",
+                            view.tappable ? "group-active:bg-blue-500 group-active:text-white" : "",
                             view.flash ? "dot-flash" : "",
                         ].join(" ")}
                         style={view.flash ? { animationDuration: `${HANDOFF_MS}ms` } : undefined}

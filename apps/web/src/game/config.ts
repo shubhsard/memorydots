@@ -14,7 +14,7 @@ export const LOCAL_CONFIG: EngineConfig = {
 export const BOARD_DOT_COUNT = LOCAL_CONFIG.levels[0].dotCount;
 
 // After a dot is added the board holds this long before the next player's turn begins:
-// the new dot flashes green, then fades. (The spec said about 3 seconds; 1 second was chosen.)
+// the new dot flashes blue, then fades. (The spec said about 3 seconds; 1 second was chosen.)
 export const HANDOFF_MS = 1_000;
 
 // One person looking at their own screen (the empty board now; Bot, Remote and Random later).

@@ -2,11 +2,11 @@ import { SHOW_GUESS_MARK } from "./config";
 import type { Snapshot } from "./transport";
 
 // Pure mapping from a snapshot to what each dot should look like.
-// Follows the spec's dot states: dim (not tappable), white (tappable), green (pressed or flashing),
+// Follows the spec's dot states: dim (not tappable), white (tappable), blue (pressed or flashing),
 // tick (correct replay tap), ask (a dot not yet replayed: "which one is it?"), plus (add-phase cue and the
 // mark on a newly added dot), cross (wrong tap). Every dot of a live board carries a mark.
 
-export type DotTone = "idle" | "dim" | "green" | "red";
+export type DotTone = "idle" | "dim" | "blue" | "red";
 export type DotMark = "none" | "tick" | "ask" | "plus" | "cross";
 
 export interface DotView {
@@ -14,7 +14,7 @@ export interface DotView {
     tone: DotTone;
     mark: DotMark;
     tappable: boolean;
-    /** The dot that was just added: it flashes green and fades. */
+    /** The dot that was just added: it flashes blue and fades. */
     flash?: boolean;
 }
 
@@ -43,7 +43,7 @@ export function getDotViews(snapshot: Snapshot, guessMark: boolean = SHOW_GUESS_
     const replayed = state.phase === "add" ? state.sequence : state.sequence.slice(0, state.replayIndex);
     const ticked = new Set(replayed);
 
-    // After a wrong tap: the tapped dot shows a red cross and the right dot shows green.
+    // After a wrong tap: the tapped dot shows a red cross and the right dot shows blue.
     const wrongTap =
         outcome?.kind === "game_over" &&
             outcome.result.kind === "loss" &&
@@ -56,11 +56,11 @@ export function getDotViews(snapshot: Snapshot, guessMark: boolean = SHOW_GUESS_
         // The moment after a dot is added: only the new dot stands out, and nothing is tappable yet.
         if (handoff !== null) {
             return dot === handoff.dot
-                ? { dot, tone: "green", mark: "plus", tappable: false, flash: true }
+                ? { dot, tone: "blue", mark: "plus", tappable: false, flash: true }
                 : { dot, tone: "idle", mark: "none", tappable: false };
         }
         if (wrongTap && dot === wrongTap.wrong) return { dot, tone: "red", mark: "cross", tappable: false };
-        if (wrongTap && dot === wrongTap.correct) return { dot, tone: "green", mark: "none", tappable: false };
+        if (wrongTap && dot === wrongTap.correct) return { dot, tone: "blue", mark: "none", tappable: false };
         if (ticked.has(dot)) return { dot, tone: "dim", mark: "tick", tappable: false };
         if (ended) return { dot, tone: "dim", mark: "none", tappable: false };
         if (state.phase === "add") return { dot, tone: "idle", mark: "plus", tappable: true };

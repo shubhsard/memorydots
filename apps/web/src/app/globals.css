@@ -64,12 +64,12 @@ button {
   }
 }
 
-/* The newly added dot flashes green, then fades to white. Duration is set from HANDOFF_MS. */
+/* The newly added dot flashes blue, then fades to white. Duration is set from HANDOFF_MS. */
 @keyframes dot-flash {
 
   0%,
   55% {
-    background-color: var(--color-green-500, #22c55e);
+    background-color: var(--color-blue-500, #3b82f6);
   }
 
   100% {

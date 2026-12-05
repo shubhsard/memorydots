@@ -47,7 +47,7 @@ describe("getDotViews", () => {
     test("during the handoff only the new dot stands out and nothing is tappable", () => {
         const afterAdd = run(LOCAL_CONFIG, [tap(0, 3)]);
         const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 3, endsAt: 1_000 } });
-        expect(views[3]).toEqual({ dot: 3, tone: "green", mark: "plus", tappable: false, flash: true });
+        expect(views[3]).toEqual({ dot: 3, tone: "blue", mark: "plus", tappable: false, flash: true });
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
         expect(tappable(views)).toBe(0);
     });
@@ -78,12 +78,12 @@ describe("getDotViews", () => {
         expect(tappable(views)).toBe(24);
     });
 
-    test("a wrong tap shows a red cross on the tapped dot and green on the right one", () => {
+    test("a wrong tap shows a red cross on the tapped dot and blue on the right one", () => {
         const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]); // should have been 3
         expect(snap.state.phase).toBe("ended");
         const views = getDotViews(snap);
         expect(views[9]).toEqual({ dot: 9, tone: "red", mark: "cross", tappable: false });
-        expect(views[3]).toEqual({ dot: 3, tone: "green", mark: "none", tappable: false });
+        expect(views[3]).toEqual({ dot: 3, tone: "blue", mark: "none", tappable: false });
         expect(tappable(views)).toBe(0);
         expect(views[0]).toEqual({ dot: 0, tone: "dim", mark: "none", tappable: false });
     });
