@@ -66,13 +66,7 @@ export default function GameView({ transport, players, me, onLeave }: GameViewPr
                 />
             </BoardArea>
 
-            {/* Leaving counts as a loss; in Local and Bot mode it returns to the empty board. */}
-            <GuideBar message={message} detail={detail}>
-                {stage === "rematch" && <TextButton onClick={rematch}>Rematch</TextButton>}
-                <TextButton onClick={() => setConfirmingLeave(true)}>Leave</TextButton>
-            </GuideBar>
-
-            {/* The creator is always on the left. */}
+            {/* Directly under the board, so a changing message below never moves them. The creator is always on the left. */}
             <div className="flex justify-between pt-3">
                 {players.map((player, index) => (
                     <Avatar
@@ -85,6 +79,12 @@ export default function GameView({ transport, players, me, onLeave }: GameViewPr
                     />
                 ))}
             </div>
+
+            {/* Leaving counts as a loss; in Local and Bot mode it returns to the empty board. */}
+            <GuideBar message={message} detail={detail}>
+                {stage === "rematch" && <TextButton onClick={rematch}>Rematch</TextButton>}
+                <TextButton onClick={() => setConfirmingLeave(true)}>Leave</TextButton>
+            </GuideBar>
 
             {confirmingLeave && (
                 <LeaveDialog onLeave={onLeave} onStay={() => setConfirmingLeave(false)} />

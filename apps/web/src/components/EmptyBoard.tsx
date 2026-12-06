@@ -15,7 +15,7 @@ interface EmptyBoardProps {
     onChoose: (kind: OpponentKind) => void;
 }
 
-// The landing screen: the same layout as a game, but the dots are untappable
+// The landing screen: the same layout as a game (board, avatars, guide bar), but the dots are untappable
 // until an opponent is added in the empty slot on the right.
 export default function EmptyBoard({ onChoose }: EmptyBoardProps) {
     const [choosing, setChoosing] = useState(false);
@@ -27,12 +27,12 @@ export default function EmptyBoard({ onChoose }: EmptyBoardProps) {
                 <Board dots={dots} columns={getColumns(dots.length)} onTap={() => { }} />
             </BoardArea>
 
-            <GuideBar message="Add an opponent to start" />
-
             <div className="flex justify-between pt-3">
                 <Avatar logo={YOU.logo} name={YOU.name} active={false} />
                 <OpponentSlot onClick={() => setChoosing(true)} />
             </div>
+
+            <GuideBar message="Add an opponent to start" />
 
             {choosing && <OpponentDialog onChoose={onChoose} onClose={() => setChoosing(false)} />}
         </div>
