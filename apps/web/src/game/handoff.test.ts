@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
     HANDOFF_HOLD_MS,
+    HANDOFF_SETTLE_MS,
     RELEASE_FADE_MS,
     RELEASE_STAGGER_MAX_MS,
     RELEASE_WINDOW_MS,
@@ -48,19 +49,23 @@ describe("releaseDelayMs", () => {
 });
 
 describe("handoffMs", () => {
-    test("the turn switches only when the last dot has finished fading", () => {
+    test("the turn switches only after the last dot has finished fading, with a settle to spare", () => {
         for (let total = 1; total <= 26; total++) {
-            expect(handoffMs(total)).toBe(releaseDelayMs(total, total) + RELEASE_FADE_MS);
+            const lastDotDone = releaseDelayMs(total, total) + RELEASE_FADE_MS;
+            expect(handoffMs(total)).toBe(lastDotDone + HANDOFF_SETTLE_MS);
+            expect(handoffMs(total)).toBeGreaterThan(lastDotDone);
         }
     });
 
-    test("it grows with the sequence but never beyond the hold plus the window plus one fade", () => {
-        expect(handoffMs(1)).toBe(HANDOFF_HOLD_MS + RELEASE_FADE_MS);
+    test("it grows with the sequence but never beyond the hold, the window, one fade and the settle", () => {
+        expect(handoffMs(1)).toBe(HANDOFF_HOLD_MS + RELEASE_FADE_MS + HANDOFF_SETTLE_MS);
         for (let total = 1; total <= 26; total++) {
-            expect(handoffMs(total)).toBeLessThanOrEqual(HANDOFF_HOLD_MS + RELEASE_WINDOW_MS + RELEASE_FADE_MS);
+            expect(handoffMs(total)).toBeLessThanOrEqual(
+                HANDOFF_HOLD_MS + RELEASE_WINDOW_MS + RELEASE_FADE_MS + HANDOFF_SETTLE_MS
+            );
             if (total > 1) expect(handoffMs(total)).toBeGreaterThan(handoffMs(total - 1) - 1);
         }
-        expect(handoffMs(25)).toBe(2_000);
+        expect(handoffMs(25)).toBe(2_100);
     });
 
     test("an empty or nonsensical length is treated as one dot", () => {

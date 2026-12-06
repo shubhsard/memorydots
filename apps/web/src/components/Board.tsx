@@ -38,9 +38,12 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                     onClick={() => onTap(view.dot)}
                     className="group flex aspect-square items-center justify-center focus-visible:outline-none disabled:cursor-default"
                 >
+                    {/* No colour transition on the dot: when the turn switches, the white layer that hid the fading
+                        dot is removed, and a transition would show its old blue again for an instant (a flicker).
+                        Everything that fades does so through its own animation or layer. */}
                     <span
                         className={[
-                            "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-[color,background-color] motion-reduce:transition-none",
+                            "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
                             view.tappable ? "group-active:bg-blue-500" : "",

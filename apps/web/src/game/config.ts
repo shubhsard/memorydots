@@ -15,14 +15,17 @@ export const BOARD_DOT_COUNT = LOCAL_CONFIG.levels[0].dotCount;
 
 // After a dot is added the screen holds before the next player's turn begins. It shows the finished sequence
 // for HANDOFF_HOLD_MS, with the new dot ringed. Then the dots fade to white one by one in order, each over
-// RELEASE_FADE_MS, and only after the last has faded does the turn switch. The gap between dots is at most
-// RELEASE_STAGGER_MAX_MS and shrinks so the whole ripple fits RELEASE_WINDOW_MS, however long the sequence.
-// The ring fades in over RING_FADE_IN_MS. See handoff.ts.
+// RELEASE_FADE_MS, and only after the last has faded, plus a short HANDOFF_SETTLE_MS, does the turn switch.
+// The gap between dots is at most RELEASE_STAGGER_MAX_MS and shrinks so the whole ripple fits RELEASE_WINDOW_MS,
+// however long the sequence. The ring fades in over RING_FADE_IN_MS. See handoff.ts.
 export const HANDOFF_HOLD_MS = 500;
 export const RELEASE_FADE_MS = 300;
 export const RELEASE_STAGGER_MAX_MS = 200;
 export const RELEASE_WINDOW_MS = 1_200;
 export const RING_FADE_IN_MS = 200;
+// The turn's timer starts when the dot is added, but the browser starts the fades a frame or two later. This
+// buffer makes sure the last dot has fully faded before the switch, so nothing is cut off mid-fade.
+export const HANDOFF_SETTLE_MS = 100;
 
 // One person looking at their own screen (the empty board now; Bot, Remote and Random later).
 export const YOU: PlayerInfo = { name: "You", logo: "Y", turnLabel: "Your turn", winLabel: "You win" };
