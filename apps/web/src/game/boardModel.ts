@@ -1,10 +1,9 @@
 import { releaseDelayMs } from "./handoff";
-import { restShade } from "./shade";
 import type { Snapshot } from "./transport";
 
 // Pure mapping from a snapshot to what each dot should look like.
 // Follows the spec's dot states: dim (not tappable), white (tappable), tapped (a dot already tapped this
-// turn, in a resting shade of blue), blue (the right dot, revealed after a wrong tap), red (the wrong dot).
+// turn, in one steady blue), blue (the right dot, revealed after a wrong tap), red (the wrong dot).
 // The only mark left is the cross on a wrong tap. A tapped dot is blue, the new dot has its ring, and the guide
 // message says what to do. There are no numbers: players remember the sequence by where the dots are.
 
@@ -16,12 +15,12 @@ export interface DotView {
     tone: DotTone;
     mark: DotMark;
     tappable: boolean;
-    /** For a tapped dot: how deep its resting blue is, from 0 (white) to 1 (full blue). See shade.ts. */
-    shade?: number;
     /** The dot that was just added: it is ringed, so the player can see their turn is over. */
     added?: boolean;
     /** During the pause after a dot is added: when this dot starts fading to white, in ms from the pause's start. */
     releaseDelay?: number;
+    /** The right dot, shown after a wrong tap: it is ringed, so it stands out from the dots already tapped. */
+    revealed?: boolean;
     /** An untapped dot the player may choose from, in the add phase. Not shown: it only feeds the screen-reader label. */
     addable?: boolean;
 }
@@ -50,20 +49,15 @@ export function getDotViews(snapshot: Snapshot): DotView[] {
     const tappedDots = handoff !== null || state.phase === "add" ? state.sequence : state.sequence.slice(0, state.replayIndex);
     const tapped = new Set(tappedDots);
 
-    // How many dots this turn covers, the one still to be added included. The turn's length does not
-    // change between its first tap and the handoff, so the shades never jump when the dot is added.
+    // How many dots the sequence has, for the order in which they fade at the end of the turn.
     const turnLength = handoff !== null ? state.sequence.length : state.sequence.length + 1;
-    const tappedView = (dot: number, extra: Partial<DotView> = {}): DotView => {
-        const place = state.sequence.indexOf(dot);
-        return {
-            dot,
-            tone: "tapped",
-            mark: "none",
-            tappable: false,
-            shade: restShade(place, turnLength),
-            ...extra,
-        };
-    };
+    const tappedView = (dot: number, extra: Partial<DotView> = {}): DotView => ({
+        dot,
+        tone: "tapped",
+        mark: "none",
+        tappable: false,
+        ...extra,
+    });
 
     // After a wrong tap: the tapped dot shows a red cross and the right dot shows blue.
     const wrongTap =
@@ -75,7 +69,7 @@ export function getDotViews(snapshot: Snapshot): DotView[] {
             : null;
 
     return Array.from({ length: dotCount }, (_, dot): DotView => {
-        // The moment after a dot is added: the dots tapped this turn keep their shades, the new dot is ringed,
+        // The moment after a dot is added: the dots tapped this turn stay blue, the new dot is ringed,
         // and nothing is tappable yet.
         // Then they fade to white one by one, in the order of the sequence, the new dot last.
         if (handoff !== null) {
@@ -84,7 +78,7 @@ export function getDotViews(snapshot: Snapshot): DotView[] {
             return tappedView(dot, dot === handoff.dot ? { releaseDelay, added: true } : { releaseDelay });
         }
         if (wrongTap && dot === wrongTap.wrong) return { dot, tone: "red", mark: "cross", tappable: false };
-        if (wrongTap && dot === wrongTap.correct) return { dot, tone: "blue", mark: "none", tappable: false };
+        if (wrongTap && dot === wrongTap.correct) return { dot, tone: "blue", mark: "none", tappable: false, revealed: true };
         if (tapped.has(dot)) return tappedView(dot);
         if (ended) return { dot, tone: "dim", mark: "none", tappable: false };
         if (state.phase === "add") return { dot, tone: "idle", mark: "none", tappable: true, addable: true };
@@ -98,6 +92,7 @@ export function dotLabel(view: DotView, columns: number): string {
     const col = (view.dot % columns) + 1;
     const where = `Row ${row}, column ${col}`;
     if (view.added) return `${where}, the new dot`;
+    if (view.revealed) return `${where}, the right dot`;
     if (view.tone === "tapped") return `${where}, replayed correctly`;
     if (view.mark === "cross") return `${where}, wrong tap`;
     if (view.addable && view.tappable) return `${where}, available to add`;

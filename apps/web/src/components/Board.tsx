@@ -1,13 +1,13 @@
 import { dotLabel } from "../game/boardModel";
-import { RELEASE_FADE_MS, RING_FADE_IN_MS, TAP_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
-import { shadeColor } from "../game/shade";
+import { RELEASE_FADE_MS, RING_FADE_IN_MS, TAPPED_COLOUR, TAP_MARK_FADE_MS } from "../game/config";
+import type { CSSProperties } from "react";
 import type { DotTone, DotView } from "../game/boardModel";
 
 // The only text on a dot is the cross of a wrong tap (white on red); everything else is just colour.
 const TONE: Record<DotTone, string> = {
     idle: "bg-white",
     dim: "bg-white/40",
-    tapped: "", // its background is its resting shade of blue, set inline
+    tapped: "bg-[var(--tapped)]",
     blue: "bg-blue-500",
     red: "bg-red-600 text-white",
 };
@@ -26,7 +26,7 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
             role="group"
             aria-label="Dot board"
             className="grid w-full select-none"
-            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, "--tapped": TAPPED_COLOUR } as CSSProperties}
         >
             {dots.map((view) => (
                 <button
@@ -45,15 +45,9 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                             "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
-                            view.tappable ? "group-active:bg-blue-500" : "",
-                            // The tap animation starts from full blue and ends on the resting shade set below.
-                            view.tone === "tapped" ? "dot-tapped" : "",
+                            // A dot being pressed is already the blue it will stay, so a tap has no step in colour.
+                            view.tappable ? "group-active:bg-[var(--tapped)]" : "",
                         ].join(" ")}
-                        style={
-                            view.tone === "tapped"
-                                ? { backgroundColor: shadeColor(view.shade ?? 0), animationDuration: `${TAP_FADE_MS}ms` }
-                                : undefined
-                        }
                     >
                         {/* The cross fades in; it is the only mark. */}
                         <span
@@ -82,6 +76,14 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                                     animationDuration: `${RING_FADE_IN_MS}ms, ${RELEASE_FADE_MS}ms`,
                                     animationDelay: `0ms, ${view.releaseDelay ?? 0}ms`,
                                 }}
+                            />
+                        )}
+                        {/* After a wrong tap the right dot is ringed too, so it stands out among the blue dots. */}
+                        {view.revealed && (
+                            <span
+                                aria-hidden="true"
+                                className="dot-ring-still pointer-events-none absolute -inset-[5px] rounded-full border-[3px] border-blue-500"
+                                style={{ animationDuration: `${RING_FADE_IN_MS}ms` }}
                             />
                         )}
                     </span>

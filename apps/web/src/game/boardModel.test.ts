@@ -2,9 +2,8 @@ import { describe, expect, test } from "vitest";
 import type { EngineConfig, GameEvent } from "@memorydots/engine";
 import { dotLabel, getColumns, getDotViews, getIdleDotViews } from "./boardModel";
 import type { DotView } from "./boardModel";
-import { LOCAL_CONFIG, REST_SHADE_FIRST, REST_SHADE_LAST } from "./config";
+import { LOCAL_CONFIG } from "./config";
 import { releaseDelayMs } from "./handoff";
-import { restShade } from "./shade";
 import { snapshotAfter as run } from "./testSupport";
 
 const tap = (player: number, dot: number): GameEvent => ({ type: "tap", player, dot });
@@ -44,31 +43,32 @@ describe("getDotViews", () => {
     test("during the handoff the new dot is ringed and nothing is tappable", () => {
         const afterAdd = run(LOCAL_CONFIG, [tap(0, 3)]);
         const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 3, endsAt: 1_000 } });
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, releaseDelay: releaseDelayMs(1, 1), added: true });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, releaseDelay: releaseDelayMs(1, 1), added: true });
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
         expect(tappable(views)).toBe(0);
     });
 
-    test("during the handoff the dots tapped this turn keep their shades, and only the new dot is ringed", () => {
+    test("during the handoff the dots tapped this turn stay blue, and only the new dot is ringed", () => {
         // P0 added 3; P1 replayed it and added 7. The sequence is [3, 7].
         const afterAdd = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7)]);
         const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 1, dot: 7, endsAt: 1_000 } });
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_FIRST, releaseDelay: releaseDelayMs(1, 2) });
-        expect(views[7]).toEqual({ dot: 7, tone: "tapped", mark: "none", tappable: false, shade: REST_SHADE_LAST, releaseDelay: releaseDelayMs(2, 2), added: true });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, releaseDelay: releaseDelayMs(1, 2) });
+        expect(views[7]).toEqual({ dot: 7, tone: "tapped", mark: "none", tappable: false, releaseDelay: releaseDelayMs(2, 2), added: true });
         expect(views.filter((v) => v.added).length).toBe(1);
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
     });
 
-    test("a dot's shade does not change between its replay, the add phase and the handoff", () => {
-        // P0 replays [3, 7] then adds 12. Dot 3 is the first of three taps in that turn.
+    test("a tapped dot looks the same in its replay, the add phase and the handoff", () => {
+        // P0 replays [3, 7] then adds 12. Dot 3 is tapped at the start and stays blue to the end.
         const events = [tap(0, 3), tap(1, 3), tap(1, 7), tap(0, 3), tap(0, 7)];
-        const adding = getDotViews(run(LOCAL_CONFIG, events))[3].shade;
-        const replaying = getDotViews(run(LOCAL_CONFIG, events.slice(0, 4)))[3].shade;
+        const look = (v: DotView) => ({ tone: v.tone, mark: v.mark, tappable: v.tappable });
+        const replaying = look(getDotViews(run(LOCAL_CONFIG, events.slice(0, 4)))[3]);
+        const adding = look(getDotViews(run(LOCAL_CONFIG, events))[3]);
         const afterAdd = run(LOCAL_CONFIG, [...events, tap(0, 12)]);
-        const handoff = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 12, endsAt: 1_000 } })[3].shade;
-        expect(adding).toBe(restShade(0, 3));
-        expect(replaying).toBe(adding);
-        expect(handoff).toBe(adding);
+        const handoff = look(getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 12, endsAt: 1_000 } })[3]);
+        expect(adding).toEqual({ tone: "tapped", mark: "none", tappable: false });
+        expect(replaying).toEqual(adding);
+        expect(handoff).toEqual(adding);
     });
 
     test("during a replay, tapped dots rest in blue; the rest stay tappable", () => {
@@ -76,7 +76,7 @@ describe("getDotViews", () => {
         expect(snap.state.phase).toBe("replay");
         expect(snap.state.replayIndex).toBe(1);
         const views = getDotViews(snap);
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 3) });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false });
         expect(views[7]).toEqual({ dot: 7, tone: "idle", mark: "none", tappable: true }); // not given away
         expect(tappable(views)).toBe(24);
     });
@@ -92,7 +92,7 @@ describe("getDotViews", () => {
         const snap = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]); // P1 replayed [3], now adds
         expect(snap.state.phase).toBe("add");
         const views = getDotViews(snap);
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false });
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: true, addable: true });
         expect(tappable(views)).toBe(24);
     });
@@ -102,7 +102,7 @@ describe("getDotViews", () => {
         expect(snap.state.phase).toBe("ended");
         const views = getDotViews(snap);
         expect(views[9]).toEqual({ dot: 9, tone: "red", mark: "cross", tappable: false });
-        expect(views[3]).toEqual({ dot: 3, tone: "blue", mark: "none", tappable: false });
+        expect(views[3]).toEqual({ dot: 3, tone: "blue", mark: "none", tappable: false, revealed: true });
         expect(tappable(views)).toBe(0);
         expect(views[0]).toEqual({ dot: 0, tone: "dim", mark: "none", tappable: false });
     });
@@ -122,7 +122,7 @@ describe("getDotViews", () => {
         expect(tappable(views)).toBe(0);
     });
 
-    test("Perfect Recall leaves every dot tapped, deeper the later it came, and nothing tappable", () => {
+    test("Perfect Recall leaves every dot tapped and nothing tappable", () => {
         const small: EngineConfig = {
             levels: [{ levelNumber: 1, levelType: "grid", dotCount: 4 }],
             playerCount: 2,
@@ -139,11 +139,6 @@ describe("getDotViews", () => {
         expect(snap.state.result).toEqual({ kind: "perfect_recall" });
         const views = getDotViews(snap);
         expect(views.every((v) => v.tone === "tapped" && v.mark === "none" && !v.tappable)).toBe(true);
-        // The sequence is [2, 0, 3, 1]: each dot rests deeper than the one before it.
-        const shades = [2, 0, 3, 1].map((dot) => views[dot].shade as number);
-        expect(shades[0]).toBeLessThan(shades[1]);
-        expect(shades[1]).toBeLessThan(shades[2]);
-        expect(shades[2]).toBeLessThan(shades[3]);
     });
 });
 
@@ -184,11 +179,14 @@ describe("dotLabel", () => {
             ...over,
         });
         expect(dotLabel(view({}), 5)).toBe("Row 2, column 3");
-        expect(dotLabel(view({ tone: "tapped", shade: 0.4, tappable: false }), 5)).toBe(
+        expect(dotLabel(view({ tone: "tapped", tappable: false }), 5)).toBe(
             "Row 2, column 3, replayed correctly"
         );
-        expect(dotLabel(view({ tone: "tapped", shade: 0.55, tappable: false, added: true }), 5)).toBe(
+        expect(dotLabel(view({ tone: "tapped", tappable: false, added: true }), 5)).toBe(
             "Row 2, column 3, the new dot"
+        );
+        expect(dotLabel(view({ tone: "blue", tappable: false, revealed: true }), 5)).toBe(
+            "Row 2, column 3, the right dot"
         );
         expect(dotLabel(view({ addable: true }), 5)).toBe("Row 2, column 3, available to add");
         expect(dotLabel(view({ addable: true, tappable: false }), 5)).toBe("Row 2, column 3, not available"); // the waiting player

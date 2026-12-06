@@ -70,10 +70,9 @@ export const BORDER_BLUE = "rgb(59 130 246)";
 export const BORDER_GREY = "rgb(115 115 115)";
 export const BORDER_FADE_MS = 400;
 
-// Tapped dots. A dot flashes full blue when it is tapped and fades over TAP_FADE_MS to a resting shade of
-// blue, which stays until the turn passes. The shade grows with the dot's place in the sequence, from
-// REST_SHADE_FIRST (the first dot) to REST_SHADE_LAST (the newest), as a share of full blue. The first
-// stays clearly tinted so a tapped dot never looks untapped, even in a sequence of 25.
-export const REST_SHADE_FIRST = 0.3;
-export const REST_SHADE_LAST = 0.55;
-export const TAP_FADE_MS = 1_500;
+// The blue of a tapped dot: one steady colour from the moment of the tap until the turn ends, with no fading
+// and no shades, and also the colour a dot shows while it is pressed. This is 90% of the brand blue
+// (rgb(59 130 246)) mixed with white, a little lighter than full blue; it is 3.2:1 against a white dot, and
+// the spec asks for 3:1, since a tapped dot and an untapped one differ by colour alone. Do not go lighter
+// than about 85% (3.0:1). The brand blue itself is 3.7:1.
+export const TAPPED_COLOUR = "rgb(79 142 247)";

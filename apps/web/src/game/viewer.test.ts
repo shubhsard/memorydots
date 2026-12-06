@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "@memorydots/engine";
 import { LOCAL_CONFIG } from "./config";
-import { restShade } from "./shade";
 import { snapshotAfter as run } from "./testSupport";
 import { playgroundState, viewerDotViews } from "./viewer";
 import type { Snapshot } from "./transport";
@@ -39,7 +38,7 @@ describe("viewerDotViews", () => {
 
         // Player 1 has replayed dot 3 and now adds; player 0 watches.
         const after = viewerDotViews(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), 0);
-        expect(after[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, shade: restShade(0, 2) });
+        expect(after[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false });
         expect(after[5]).toEqual({ dot: 5, tone: "idle", mark: "none", tappable: false, addable: true });
     });
 
