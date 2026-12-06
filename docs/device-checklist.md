@@ -1,4 +1,4 @@
-# Bot mode: device checklist (v0.2.2)
+# Bot mode: device checklist (v0.2.3)
 
 Run on a real phone (your smallest one) and once on desktop. Tick each line.
 
@@ -25,16 +25,19 @@ Run on a real phone (your smallest one) and once on desktop. Tick each line.
 - [ ] It does not feel too slow late in a game. If it does, shorten `RELEASE_WINDOW_MS` or `HANDOFF_HOLD_MS` in `config.ts`.
 - [ ] The guide message "... added a dot" shows throughout, and tapping during the pause does nothing.
 
-## The border and the wash
-- [ ] In a Bot game the blue border stays around the board from the first dot to the end of the round, whoever's turn it is.
-- [ ] On the bot's turn a light blue wash fades in over the dots and they can't be tapped. The dots stay clearly visible and nothing looks pressed. When the turn returns to you, only the wash fades out.
-- [ ] Whose turn it is shows on the avatar ring and in the message, not on the border.
-- [ ] Local mode: a steady border and no wash.
+## The border
+- [ ] In a Bot game the border is blue on your turn and turns grey when the turn passes to the bot. When the blue comes back, it is your turn.
+- [ ] The change is a smooth crossfade: the border never disappears, flickers or jumps, and nothing covers the dots. Dots look exactly the same on both turns.
+- [ ] The grey is clearly visible against the black board.
+- [ ] Tapping a dot on the bot's turn does nothing. Notice whether the dots still look tappable and whether that confuses anyone; the avatar ring and the message are the other cues.
+- [ ] Whose turn it is also shows on the avatar ring and in the message.
+- [ ] At the end of a round the border fades out; Rematch starts a new round with it fading in.
+- [ ] Local mode: a steady blue border, whoever's turn it is.
 - [ ] No green anywhere.
 
 ## Bot mode: the bot's turn
 - [ ] Tapping the board during the bot's turn does nothing, and the message reads "Bot's turn: ...".
-- [ ] The bot's replay turns the dots blue one by one with numbers, readable under the wash.
+- [ ] The bot's replay turns the dots blue one by one with numbers, readable.
 - [ ] **The bot's pace copies yours**, never slower than about 1.2 s per dot, and a long pause of yours does not make it hesitate.
 - [ ] Before adding its new dot the bot pauses noticeably longer (about 1.5 s), and the new dot never repeats an old one.
 - [ ] Rapid tapping during the bot's turn does not slow the bot down or break anything.
@@ -53,11 +56,11 @@ Run on a real phone (your smallest one) and once on desktop. Tick each line.
 - [ ] Switch to another tab during the bot's turn and back: the game continues normally.
 
 ## Tuning (all in `config.ts`)
-`TURN_FADE_MS`, `WAIT_VEIL`, `WAIT_VEIL_FADE_MS`, `TAP_FADE_MS`, `REST_SHADE_FIRST`, `REST_SHADE_LAST`, `TAP_MARK_FADE_MS`, `HANDOFF_HOLD_MS`, `RELEASE_FADE_MS`, `RELEASE_STAGGER_MAX_MS`, `RELEASE_WINDOW_MS`, `RING_FADE_IN_MS`, `SHOW_NUMBERS_TO_WAITING`.
+`TURN_FADE_MS`, `BORDER_BLUE`, `BORDER_GREY`, `BORDER_FADE_MS`, `TAP_FADE_MS`, `REST_SHADE_FIRST`, `REST_SHADE_LAST`, `TAP_MARK_FADE_MS`, `HANDOFF_HOLD_MS`, `RELEASE_FADE_MS`, `RELEASE_STAGGER_MAX_MS`, `RELEASE_WINDOW_MS`, `RING_FADE_IN_MS`, `SHOW_NUMBERS_TO_WAITING`.
 
 ## Known gaps (decision 29)
 - Bot taps flash blue at once, with no separate "pressed" moment.
 
 ## Release
 - [ ] Everything above passes, `npm test`, `npm run typecheck` and the web build are clean, then tag the release:
-  `git tag -a v0.2.2 -m "Numbers, release fade and light wash"` and `git push origin v0.2.2`.
+  `git tag -a v0.2.3 -m "Grey border and avatar layout"` and `git push origin v0.2.3`.
