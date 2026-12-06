@@ -78,9 +78,53 @@ button {
   animation: dot-tapped 1.5s ease-out forwards;
 }
 
+/* At the end of a turn each tapped dot is covered by a white layer that fades in, in the order of the
+   sequence, so its blue and its number fade to white together. The duration and the delay are set from
+   RELEASE_FADE_MS and the dot's place (see handoff.ts). Before its delay the layer is invisible. */
+@keyframes dot-release-cover {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dot-release-cover {
+  animation-name: dot-release-cover;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+
+/* The ring around the newly added dot fades in, then fades out with the dot at the end of the pause. */
+@keyframes dot-ring-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dot-ring-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.dot-ring {
+  animation-name: dot-ring-in, dot-ring-out;
+  animation-timing-function: ease-out, ease-in-out;
+  animation-fill-mode: both, both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .dot-tapped {
+  .dot-tapped,
+  .dot-ring {
     animation: none;
+  }
+
+  /* No fade: the dots simply stay until the turn switches. */
+  .dot-release-cover {
+    animation: none;
+    opacity: 0;
   }
 }
 

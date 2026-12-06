@@ -1,3 +1,4 @@
+import { releaseDelayMs } from "./handoff";
 import { restShade } from "./shade";
 import type { Snapshot } from "./transport";
 
@@ -21,6 +22,8 @@ export interface DotView {
     number?: number;
     /** The dot that was just added: it is ringed, so the player can see their turn is over. */
     added?: boolean;
+    /** During the pause after a dot is added: when this dot starts fading to white, in ms from the pause's start. */
+    releaseDelay?: number;
     /** An untapped dot the player may choose from, in the add phase. Not shown: it only feeds the screen-reader label. */
     addable?: boolean;
 }
@@ -77,9 +80,11 @@ export function getDotViews(snapshot: Snapshot): DotView[] {
     return Array.from({ length: dotCount }, (_, dot): DotView => {
         // The moment after a dot is added: the dots tapped this turn keep their shades, the new dot is ringed,
         // and nothing is tappable yet.
+        // Then they fade to white one by one, in the order of the sequence, the new dot last.
         if (handoff !== null) {
-            if (dot === handoff.dot) return tappedView(dot, { added: true });
-            return tapped.has(dot) ? tappedView(dot) : { dot, tone: "idle", mark: "none", tappable: false };
+            if (!tapped.has(dot)) return { dot, tone: "idle", mark: "none", tappable: false };
+            const releaseDelay = releaseDelayMs(state.sequence.indexOf(dot) + 1, turnLength);
+            return tappedView(dot, dot === handoff.dot ? { releaseDelay, added: true } : { releaseDelay });
         }
         if (wrongTap && dot === wrongTap.wrong) return { dot, tone: "red", mark: "cross", tappable: false };
         if (wrongTap && dot === wrongTap.correct) return { dot, tone: "blue", mark: "none", tappable: false };

@@ -1,5 +1,5 @@
 import { dotLabel } from "../game/boardModel";
-import { TAP_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
+import { RELEASE_FADE_MS, RING_FADE_IN_MS, TAP_FADE_MS, TAP_MARK_FADE_MS } from "../game/config";
 import { shadeColor } from "../game/shade";
 import type { DotTone, DotView } from "../game/boardModel";
 
@@ -40,14 +40,12 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                 >
                     <span
                         className={[
-                            "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-[color,background-color,box-shadow] motion-reduce:transition-none",
+                            "relative flex aspect-square w-[min(72%,2.625rem)] items-center justify-center rounded-full text-xl font-bold transition-[color,background-color] motion-reduce:transition-none",
                             "group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-blue-500",
                             TONE[view.tone],
                             view.tappable ? "group-active:bg-blue-500" : "",
                             // The tap animation starts from full blue and ends on the resting shade set below.
                             view.tone === "tapped" ? "dot-tapped" : "",
-                            // The ring marks the dot just added: the turn is over.
-                            view.added ? "ring-[3px] ring-blue-500 ring-offset-2 ring-offset-black" : "",
                         ].join(" ")}
                         style={
                             view.tone === "tapped"
@@ -71,6 +69,27 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                         >
                             ✕
                         </span>
+                        {/* After a dot is added, each tapped dot is covered by a white layer that fades in, in the
+                            order of the sequence, so the blue and the number fade to white together (see handoff.ts). */}
+                        {view.releaseDelay !== undefined && (
+                            <span
+                                aria-hidden="true"
+                                className="dot-release-cover pointer-events-none absolute inset-0 rounded-full bg-white"
+                                style={{ animationDuration: `${RELEASE_FADE_MS}ms`, animationDelay: `${view.releaseDelay}ms` }}
+                            />
+                        )}
+                        {/* The ring marks the dot just added, so the player can see their turn is over. It fades
+                            in, stays constant, and fades out with the dot at the end of the pause. */}
+                        {view.added && (
+                            <span
+                                aria-hidden="true"
+                                className="dot-ring pointer-events-none absolute -inset-[5px] rounded-full border-[3px] border-blue-500"
+                                style={{
+                                    animationDuration: `${RING_FADE_IN_MS}ms, ${RELEASE_FADE_MS}ms`,
+                                    animationDelay: `0ms, ${view.releaseDelay ?? 0}ms`,
+                                }}
+                            />
+                        )}
                     </span>
                 </button>
             ))}
