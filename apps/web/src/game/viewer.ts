@@ -1,6 +1,5 @@
 import { getDotViews } from "./boardModel";
 import type { DotView } from "./boardModel";
-import { SHOW_NUMBERS_TO_WAITING } from "./config";
 import type { Snapshot } from "./transport";
 import { displayedActivePlayer } from "./turn";
 
@@ -9,31 +8,12 @@ import { displayedActivePlayer } from "./turn";
 
 /**
  * The board for this viewer. The waiting player watches the active player's taps live (the blue dots
- * come from the shared state), but cannot tap: only the viewer's own turn is tappable. The numbers on
- * the dots show on a shared screen, on the board of the player whose turn it is (the handoff pause keeps
- * the adder's board for a moment) and once the round has ended. On the waiting player's board they show
- * only when `showNumbersToWaiting` is true, which defaults to SHOW_NUMBERS_TO_WAITING; when it is false
- * the whole ordered sequence is not spelled out to the player who must recall it.
+ * come from the shared state), but cannot tap: only the viewer's own turn is tappable.
  */
-export function viewerDotViews(
-    snapshot: Snapshot,
-    me: number | null,
-    showNumbersToWaiting: boolean = SHOW_NUMBERS_TO_WAITING
-): DotView[] {
+export function viewerDotViews(snapshot: Snapshot, me: number | null): DotView[] {
     const views = getDotViews(snapshot);
-    if (me === null) return views;
-
-    const canTap = snapshot.state.activePlayer === me;
-    const showNumbers =
-        showNumbersToWaiting || snapshot.state.phase === "ended" || displayedActivePlayer(snapshot) === me;
-    if (canTap && showNumbers) return views;
-
-    return views.map((view) => {
-        const adjusted = { ...view };
-        if (!canTap) adjusted.tappable = false;
-        if (!showNumbers) delete adjusted.number;
-        return adjusted;
-    });
+    if (me === null || snapshot.state.activePlayer === me) return views;
+    return views.map((view) => (view.tappable ? { ...view, tappable: false } : view));
 }
 
 /** The border around the dots: blue (your turn), grey (the opponent's turn) or none (no round is on). */

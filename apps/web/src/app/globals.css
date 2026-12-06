@@ -64,13 +64,12 @@ button {
   }
 }
 
-/* A tapped dot starts at full blue with a white number and fades to its resting shade with a dark navy
-   number. There is no end keyframe on purpose: the dot's own background colour (set from its place in the
-   sequence) and text colour are where it comes to rest. The duration is set from TAP_FADE_MS. */
+/* A tapped dot starts at full blue and fades to its resting shade. There is no end keyframe on purpose: the
+   dot's own background colour (set from its place in the sequence) is where it comes to rest. The duration
+   is set from TAP_FADE_MS. */
 @keyframes dot-tapped {
   from {
     background-color: var(--color-blue-500, #3b82f6);
-    color: #ffffff;
   }
 }
 
@@ -79,12 +78,13 @@ button {
 }
 
 /* At the end of a turn each tapped dot is covered by a white layer that fades in, in the order of the
-   sequence, so its blue and its number fade to white together. The duration and the delay are set from
+   sequence, so its blue fades to white. The duration and the delay are set from
    RELEASE_FADE_MS and the dot's place (see handoff.ts). Before its delay the layer is invisible. */
 @keyframes dot-release-cover {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -116,6 +116,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .dot-tapped,
   .dot-ring {
     animation: none;

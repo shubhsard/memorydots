@@ -3,12 +3,11 @@ import { RELEASE_FADE_MS, RING_FADE_IN_MS, TAP_FADE_MS, TAP_MARK_FADE_MS } from 
 import { shadeColor } from "../game/shade";
 import type { DotTone, DotView } from "../game/boardModel";
 
-// Text on a dot is either the number of a tapped dot (dark navy, which reads on every shade of blue) or the
-// cross of a wrong tap (white on red). Everything else is just colour.
+// The only text on a dot is the cross of a wrong tap (white on red); everything else is just colour.
 const TONE: Record<DotTone, string> = {
     idle: "bg-white",
     dim: "bg-white/40",
-    tapped: "text-blue-900", // its background is its resting shade of blue, set inline
+    tapped: "", // its background is its resting shade of blue, set inline
     blue: "bg-blue-500",
     red: "bg-red-600 text-white",
 };
@@ -56,14 +55,6 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                                 : undefined
                         }
                     >
-                        {view.number !== undefined && (
-                            <span
-                                aria-hidden="true"
-                                className="absolute inset-0 flex items-center justify-center tabular-nums"
-                            >
-                                {view.number}
-                            </span>
-                        )}
                         {/* The cross fades in; it is the only mark. */}
                         <span
                             aria-hidden="true"
@@ -73,7 +64,7 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                             ✕
                         </span>
                         {/* After a dot is added, each tapped dot is covered by a white layer that fades in, in the
-                            order of the sequence, so the blue and the number fade to white together (see handoff.ts). */}
+                            order of the sequence, so the blue fades to white (see handoff.ts). */}
                         {view.releaseDelay !== undefined && (
                             <span
                                 aria-hidden="true"
