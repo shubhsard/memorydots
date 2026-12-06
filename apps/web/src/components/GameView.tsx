@@ -57,8 +57,8 @@ export default function GameView({ transport, players, me, onLeave }: GameViewPr
 
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-            {/* The border stays while a game is on; a veil dims the dots while you wait. A shared screen (Local) has no veil. */}
-            <BoardArea active={playground.active} waiting={playground.waiting}>
+            {/* The border is blue on your turn and grey while you wait. A shared screen (Local) keeps it blue. */}
+            <BoardArea border={playground.border}>
                 <Board
                     dots={dots}
                     columns={columns}

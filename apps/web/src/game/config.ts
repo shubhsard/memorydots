@@ -56,18 +56,19 @@ export const BOT_MIN_GAP_MS = 350;
 export const BOT_MAX_GAP_MS = 1_200;
 export const BOT_ADD_PAUSE_MS = 1_500;
 
-// How long the blue border, the waiting overlay and the avatar rings take to fade when the turn changes.
+// How long the avatar rings take to fade when the turn changes.
 export const TURN_FADE_MS = 300;
 
 // How long the red cross on a wrong tap takes to fade in. It answers a tap, so it is quick.
 export const TAP_MARK_FADE_MS = 120;
 
-// The overlay on the dots while it is the other player's turn ("you cannot tap now"): a light wash of the brand
-// blue that leaves every dot clearly visible, fading in and out over WAIT_VEIL_FADE_MS. Tapped dots stay
-// distinguishable from white ones by their numbers, so the wash may be blue. Lower the percentage for a
-// fainter wash; a dark alternative is "rgb(0 0 0 / 50%)", which dims the dots instead.
-export const WAIT_VEIL = "rgb(59 130 246 / 20%)";
-export const WAIT_VEIL_FADE_MS = 400;
+// The border around the dots. It is blue while it is your turn (and on a shared screen, always, while a round
+// is live) and grey while it is the opponent's turn, so the blue coming back says "your turn". It crossfades
+// between the two over BORDER_FADE_MS, and fades in and out at the start and end of a round. The grey is about
+// 4.4:1 against the black board (the spec asks for 3:1); a lighter grey, rgb(163 163 163), is 8.3:1.
+export const BORDER_BLUE = "rgb(59 130 246)";
+export const BORDER_GREY = "rgb(115 115 115)";
+export const BORDER_FADE_MS = 400;
 
 // Tapped dots. A dot flashes full blue when it is tapped and fades over TAP_FADE_MS to a resting shade of
 // blue, which stays until the turn passes. The shade grows with the dot's place in the sequence, from

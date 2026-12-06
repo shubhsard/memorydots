@@ -36,21 +36,22 @@ export function viewerDotViews(
     });
 }
 
+/** The border around the dots: blue (your turn), grey (the opponent's turn) or none (no round is on). */
+export type BorderState = "blue" | "grey" | "none";
+
 export interface PlaygroundState {
-    /** The blue border: a game is on. It stays for the whole round, whoever's turn it is. */
-    active: boolean;
-    /** The veil over the dots: it is the other player's turn, so this screen cannot tap. */
-    waiting: boolean;
+    border: BorderState;
 }
 
 /**
- * The border says "a game is on" and the veil says "you cannot tap now"; whose turn it is is shown by
- * the avatar ring. So the border stays for the whole round, and only the veil comes and goes. A
- * shared playground (Local) never has a veil. The veil follows the displayed turn, so the handoff
- * pause keeps the adder's board live for a moment.
+ * The border says whose turn it is for this screen: blue on your own turn, grey while you wait, and the
+ * blue coming back says "your turn". A shared playground (Local) has no "you", so it stays blue while a
+ * round is live. There is nothing over the dots: the grey border, the avatar ring and the guide message
+ * say you cannot tap now. It follows the displayed turn, so the handoff pause keeps the adder's border
+ * blue until the turn switches.
  */
 export function playgroundState(snapshot: Snapshot, me: number | null): PlaygroundState {
-    if (snapshot.state.phase === "ended") return { active: false, waiting: false };
-    if (me === null) return { active: true, waiting: false };
-    return { active: true, waiting: displayedActivePlayer(snapshot) !== me };
+    if (snapshot.state.phase === "ended") return { border: "none" };
+    if (me === null) return { border: "blue" };
+    return { border: displayedActivePlayer(snapshot) === me ? "blue" : "grey" };
 }

@@ -109,31 +109,32 @@ describe("numbers on the board", () => {
 });
 
 describe("playgroundState", () => {
-    test("a shared screen has the border while the round is live and nothing after", () => {
-        expect(playgroundState(run(LOCAL_CONFIG, []), null)).toEqual({ active: true, waiting: false });
-        expect(playgroundState(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]), null)).toEqual({ active: false, waiting: false });
+    test("a shared screen has a blue border while the round is live and none after", () => {
+        expect(playgroundState(run(LOCAL_CONFIG, []), null)).toEqual({ border: "blue" });
+        expect(playgroundState(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]), null)).toEqual({ border: "blue" }); // whoever's turn
+        expect(playgroundState(run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]), null)).toEqual({ border: "none" });
     });
 
-    test("the border stays on both screens for the whole round; only the veil follows the turn", () => {
-        const mine = run(LOCAL_CONFIG, []);
-        expect(playgroundState(mine, 0)).toEqual({ active: true, waiting: false });
-        expect(playgroundState(mine, 1)).toEqual({ active: true, waiting: true });
+    test("the border is blue on your own turn and grey while you wait", () => {
+        const mine = run(LOCAL_CONFIG, []); // player 0's turn
+        expect(playgroundState(mine, 0)).toEqual({ border: "blue" });
+        expect(playgroundState(mine, 1)).toEqual({ border: "grey" });
 
         const theirs = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3)]); // player 1 is now adding
-        expect(playgroundState(theirs, 0)).toEqual({ active: true, waiting: true });
-        expect(playgroundState(theirs, 1)).toEqual({ active: true, waiting: false });
+        expect(playgroundState(theirs, 0)).toEqual({ border: "grey" });
+        expect(playgroundState(theirs, 1)).toEqual({ border: "blue" });
     });
 
-    test("the handoff keeps the adder's board live for a moment", () => {
+    test("the handoff keeps the adder's border blue until the turn switches", () => {
         // Player 0 just added dot 3: the engine has passed the turn, the screen has not yet.
         const s = withHandoff(run(LOCAL_CONFIG, [tap(0, 3)]), 0, 3);
-        expect(playgroundState(s, 0)).toEqual({ active: true, waiting: false });
-        expect(playgroundState(s, 1)).toEqual({ active: true, waiting: true });
+        expect(playgroundState(s, 0)).toEqual({ border: "blue" });
+        expect(playgroundState(s, 1)).toEqual({ border: "grey" });
     });
 
-    test("once the round has ended neither the border nor the veil shows", () => {
+    test("once the round has ended there is no border for either player", () => {
         const s = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 9)]);
-        expect(playgroundState(s, 0)).toEqual({ active: false, waiting: false });
-        expect(playgroundState(s, 1)).toEqual({ active: false, waiting: false });
+        expect(playgroundState(s, 0)).toEqual({ border: "none" });
+        expect(playgroundState(s, 1)).toEqual({ border: "none" });
     });
 });
