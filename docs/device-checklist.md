@@ -6,6 +6,10 @@ Run on a real phone (your smallest one) and once on desktop. Tick each line.
 - [ ] The Add opponent list shows Local and Bot looking identical, with no white ring on either (and none on Stay in the Leave dialog).
 - [ ] Nothing scrolls on the landing board, in a Bot game, or at the result, and zoom is still blocked.
 - [ ] The board is the same size on the landing board, mid-game and at the result.
+- [ ] **The avatars sit directly under the board, with the guide message and the Leave/Rematch links below them.** The order is the same on the landing board, so nothing jumps when a game starts.
+- [ ] When the message changes (including a two-line message, the result and the reach line), the board and the avatars do not move.
+- [ ] The crown on the winner and the countdown badge on the active avatar do not touch the board's border.
+- [ ] Leave and Rematch at the bottom are comfortable to tap and clear of the phone's bottom edge or home bar.
 - [ ] On the smallest phone the board is still comfortably tappable, two-digit numbers fit inside the dots, and the ring on a new dot does not touch its neighbours.
 
 ## Tapping dots and numbers
