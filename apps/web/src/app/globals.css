@@ -132,3 +132,8 @@ button {
 dialog:focus-visible {
   outline: none;
 }
+
+/* A heading that takes focus from code (the rules page title) is not a control, so it needs no ring. */
+h2[tabindex="-1"]:focus-visible {
+  outline: none;
+}

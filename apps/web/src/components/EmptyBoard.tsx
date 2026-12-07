@@ -10,14 +10,17 @@ import BoardArea from "./BoardArea";
 import GuideBar from "./GuideBar";
 import OpponentDialog from "./OpponentDialog";
 import OpponentSlot from "./OpponentSlot";
+import TextButton from "./TextButton";
 
 interface EmptyBoardProps {
     onChoose: (kind: OpponentKind) => void;
+    /** Opens the rules page. */
+    onLearn: () => void;
 }
 
 // The landing screen: the same layout as a game (board, avatars, guide bar), but the dots are untappable
 // until an opponent is added in the empty slot on the right.
-export default function EmptyBoard({ onChoose }: EmptyBoardProps) {
+export default function EmptyBoard({ onChoose, onLearn }: EmptyBoardProps) {
     const [choosing, setChoosing] = useState(false);
     const dots = getIdleDotViews(BOARD_DOT_COUNT);
 
@@ -32,7 +35,10 @@ export default function EmptyBoard({ onChoose }: EmptyBoardProps) {
                 <OpponentSlot onClick={() => setChoosing(true)} />
             </div>
 
-            <GuideBar message="Add an opponent to start" />
+            {/* The links row is where Leave and Rematch sit in a game, so the layout is the same. */}
+            <GuideBar message="Add an opponent to start">
+                <TextButton onClick={onLearn}>Learn how to play</TextButton>
+            </GuideBar>
 
             {choosing && <OpponentDialog onChoose={onChoose} onClose={() => setChoosing(false)} />}
         </div>
