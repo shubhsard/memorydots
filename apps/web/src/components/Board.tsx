@@ -1,5 +1,6 @@
 import { dotLabel } from "../game/boardModel";
-import { RELEASE_FADE_MS, RING_FADE_IN_MS, TAPPED_COLOUR, TAP_MARK_FADE_MS } from "../game/config";
+import { RELEASE_FADE_MS, RING_FADE_IN_MS, RING_FADE_OUT_MS, TAPPED_COLOUR, TAP_MARK_FADE_MS } from "../game/config";
+import { RELEASE_START_MS, RING_FADE_OUT_START_MS } from "../game/handoff";
 import type { CSSProperties } from "react";
 import type { DotTone, DotView } from "../game/boardModel";
 
@@ -57,24 +58,24 @@ export default function Board({ dots, columns, onTap }: BoardProps) {
                         >
                             ✕
                         </span>
-                        {/* After a dot is added, each tapped dot is covered by a white layer that fades in, in the
-                            order of the sequence, so the blue fades to white (see handoff.ts). */}
-                        {view.releaseDelay !== undefined && (
+                        {/* After a dot is added, every tapped dot is covered by a white layer that fades in, all at
+                            once, so the whole sequence fades to white together (see handoff.ts). */}
+                        {view.releasing && (
                             <span
                                 aria-hidden="true"
                                 className="dot-release-cover pointer-events-none absolute inset-0 rounded-full bg-white"
-                                style={{ animationDuration: `${RELEASE_FADE_MS}ms`, animationDelay: `${view.releaseDelay}ms` }}
+                                style={{ animationDuration: `${RELEASE_FADE_MS}ms`, animationDelay: `${RELEASE_START_MS}ms` }}
                             />
                         )}
                         {/* The ring marks the dot just added, so the player can see their turn is over. It fades
-                            in, stays constant, and fades out with the dot at the end of the pause. */}
+                            in, stays constant while the sequence fades, and fades out last. */}
                         {view.added && (
                             <span
                                 aria-hidden="true"
                                 className="dot-ring pointer-events-none absolute -inset-[5px] rounded-full border-[3px] border-blue-500"
                                 style={{
-                                    animationDuration: `${RING_FADE_IN_MS}ms, ${RELEASE_FADE_MS}ms`,
-                                    animationDelay: `0ms, ${view.releaseDelay ?? 0}ms`,
+                                    animationDuration: `${RING_FADE_IN_MS}ms, ${RING_FADE_OUT_MS}ms`,
+                                    animationDelay: `0ms, ${RING_FADE_OUT_START_MS}ms`,
                                 }}
                             />
                         )}

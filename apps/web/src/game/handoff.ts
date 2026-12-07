@@ -1,33 +1,19 @@
-import {
-    HANDOFF_HOLD_MS,
-    HANDOFF_SETTLE_MS,
-    RELEASE_FADE_MS,
-    RELEASE_STAGGER_MAX_MS,
-    RELEASE_WINDOW_MS,
-} from "./config";
+import { HANDOFF_HOLD_MS, HANDOFF_SETTLE_MS, RELEASE_FADE_MS, RING_FADE_OUT_MS } from "./config";
 
-// The pause after a dot is added. Pure, and used by both the transport (when the turn switches) and the
-// board (when each dot starts to fade), so the two always agree. When the Remote server is built this
-// moves to the shared package, so the server and every screen use the same function.
+// The pause after a dot is added, as one timeline that the transport (when the turn switches) and the board
+// (when each step starts) both read, so they always agree. The same for every turn, whatever the length of the
+// sequence. When the Remote server is built this moves to the shared package.
+//
+//   0 ........ the dot is added: it turns blue and its ring fades in
+//   HOLD ..... the whole sequence fades to white at once (RELEASE_FADE_MS)
+//   + FADE ... the ring around the new dot fades out (RING_FADE_OUT_MS)
+//   + RING ... a short settle, then the turn switches
 
-/** The gap between one dot starting to fade and the next: at most a fixed step, shrinking for long sequences. */
-export function releaseStaggerMs(total: number): number {
-    if (total <= 1) return 0;
-    return Math.min(RELEASE_STAGGER_MAX_MS, RELEASE_WINDOW_MS / (total - 1));
-}
+/** When the whole sequence starts to fade to white, from the moment the dot was added. */
+export const RELEASE_START_MS = HANDOFF_HOLD_MS;
 
-/**
- * When the dot in place `place` (1 is the first of the sequence) starts to fade, counted from the moment
- * the dot was added. `total` is the number of dots in the sequence, the new one included.
- */
-export function releaseDelayMs(place: number, total: number): number {
-    return Math.round(HANDOFF_HOLD_MS + Math.max(place - 1, 0) * releaseStaggerMs(total));
-}
+/** When the ring around the new dot starts to fade out: after the dots have finished fading. */
+export const RING_FADE_OUT_START_MS = HANDOFF_HOLD_MS + RELEASE_FADE_MS;
 
-/**
- * How long the pause lasts: until the last dot has finished fading, plus a short settle so it has surely
- * finished on screen, and only then does the turn switch.
- */
-export function handoffMs(total: number): number {
-    return releaseDelayMs(Math.max(total, 1), Math.max(total, 1)) + RELEASE_FADE_MS + HANDOFF_SETTLE_MS;
-}
+/** How long the pause lasts: until the ring has finished fading, plus a settle, and only then does the turn switch. */
+export const HANDOFF_MS = RING_FADE_OUT_START_MS + RING_FADE_OUT_MS + HANDOFF_SETTLE_MS;

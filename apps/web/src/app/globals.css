@@ -64,14 +64,13 @@ button {
   }
 }
 
-/* At the end of a turn each tapped dot is covered by a white layer that fades in, in the order of the
-   sequence, so its blue fades to white. The duration and the delay are set from
-   RELEASE_FADE_MS and the dot's place (see handoff.ts). Before its delay the layer is invisible. */
+/* At the end of a turn every tapped dot is covered by a white layer that fades in, all at once, so the whole
+   sequence fades to white together. The duration and the delay are set from RELEASE_FADE_MS and
+   RELEASE_START_MS (see handoff.ts). Before its delay the layer is invisible. */
 @keyframes dot-release-cover {
   from {
     opacity: 0;
   }
-
   to {
     opacity: 1;
   }
@@ -83,7 +82,7 @@ button {
   animation-fill-mode: both;
 }
 
-/* The ring around the newly added dot fades in, then fades out with the dot at the end of the pause. */
+/* The ring around the newly added dot fades in, stays while the sequence fades, then fades out last. */
 @keyframes dot-ring-in {
   from {
     opacity: 0;
@@ -110,7 +109,6 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .dot-ring,
   .dot-ring-still {
     animation: none;

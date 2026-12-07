@@ -13,18 +13,18 @@ export const LOCAL_CONFIG: EngineConfig = {
 // Number of dots on the board, also used for the empty board shown before an opponent is added.
 export const BOARD_DOT_COUNT = LOCAL_CONFIG.levels[0].dotCount;
 
-// After a dot is added the screen holds before the next player's turn begins. It shows the finished sequence
-// for HANDOFF_HOLD_MS, with the new dot ringed. Then the dots fade to white one by one in order, each over
-// RELEASE_FADE_MS, and only after the last has faded, plus a short HANDOFF_SETTLE_MS, does the turn switch.
-// The gap between dots is at most RELEASE_STAGGER_MAX_MS and shrinks so the whole ripple fits RELEASE_WINDOW_MS,
-// however long the sequence. The ring fades in over RING_FADE_IN_MS. See handoff.ts.
+// After a dot is added the screen holds before the next player's turn begins, in four calm steps: it holds
+// the finished pattern for HANDOFF_HOLD_MS, with the new dot ringed; then the whole sequence fades to white
+// at once over RELEASE_FADE_MS (fading the dots one by one looked like a random event that pulled attention
+// from the pattern the next player has to remember); then the ring around the new dot fades over
+// RING_FADE_OUT_MS; then, after a short HANDOFF_SETTLE_MS, the turn switches. The ring fades in over
+// RING_FADE_IN_MS. See handoff.ts.
 export const HANDOFF_HOLD_MS = 500;
-export const RELEASE_FADE_MS = 300;
-export const RELEASE_STAGGER_MAX_MS = 200;
-export const RELEASE_WINDOW_MS = 1_200;
+export const RELEASE_FADE_MS = 400;
+export const RING_FADE_OUT_MS = 300;
 export const RING_FADE_IN_MS = 200;
 // The turn's timer starts when the dot is added, but the browser starts the fades a frame or two later. This
-// buffer makes sure the last dot has fully faded before the switch, so nothing is cut off mid-fade.
+// buffer makes sure the ring has fully faded before the switch, so nothing is cut off mid-fade.
 export const HANDOFF_SETTLE_MS = 100;
 
 // One person looking at their own screen (the empty board now; Bot, Remote and Random later).

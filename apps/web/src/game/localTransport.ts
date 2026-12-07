@@ -1,6 +1,6 @@
 import { applyEvent, createGame } from "@memorydots/engine";
 import type { EngineConfig, GameEvent } from "@memorydots/engine";
-import { handoffMs as handoffMsFor } from "./handoff";
+import { HANDOFF_MS } from "./handoff";
 import type { Clock, GameTransport, Snapshot } from "./transport";
 
 type Listener = (snapshot: Snapshot) => void;
@@ -8,24 +8,19 @@ type Listener = (snapshot: Snapshot) => void;
 /**
  * Runs the engine in the same process as the UI (Local and Bot modes).
  * Also keeps the stall clock (the idle limit plus the visible countdown, after which it sends a
- * `timeout` event for the active player) and the handoff pause after a dot is added, whose length is
- * a number of milliseconds, or a function of the sequence length (the default, see handoff.ts).
+ * `timeout` event for the active player) and the handoff pause after a dot is added (see handoff.ts).
  */
 export class LocalTransport implements GameTransport {
     private readonly config: EngineConfig;
     private readonly firstPlayer: number;
-    private readonly handoffMs: number | ((sequenceLength: number) => number);
+    private readonly handoffMs: number;
     private readonly listeners = new Set<Listener>();
     private snapshot: Snapshot;
     private stallTimer: ReturnType<typeof setTimeout> | null = null;
     private handoffTimer: ReturnType<typeof setTimeout> | null = null;
     private closed = false;
 
-    constructor(
-        config: EngineConfig,
-        firstPlayer = 0,
-        handoffMs: number | ((sequenceLength: number) => number) = handoffMsFor
-    ) {
+    constructor(config: EngineConfig, firstPlayer = 0, handoffMs = HANDOFF_MS) {
         this.config = config;
         this.firstPlayer = firstPlayer;
         this.handoffMs = handoffMs;
@@ -74,8 +69,7 @@ export class LocalTransport implements GameTransport {
         if (outcome.kind === "dot_added") {
             this.stopStallTimer();
             this.stopHandoffTimer();
-            const handoffLength = typeof this.handoffMs === "number" ? this.handoffMs : this.handoffMs(state.sequence.length);
-            this.handoffTimer = setTimeout(() => this.endHandoff(), handoffLength);
+            this.handoffTimer = setTimeout(() => this.endHandoff(), this.handoffMs);
             this.publish({
                 ...this.snapshot,
                 state,
@@ -85,7 +79,7 @@ export class LocalTransport implements GameTransport {
                 handoff: {
                     fromPlayer: before.activePlayer,
                     dot: outcome.dot,
-                    endsAt: Date.now() + handoffLength,
+                    endsAt: Date.now() + this.handoffMs,
                 },
             });
             return;

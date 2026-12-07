@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { EngineConfig, GameEvent } from "@memorydots/engine";
-import { handoffMs } from "./handoff";
+import { HANDOFF_MS } from "./handoff";
 import { LocalTransport } from "./localTransport";
 
 const START = 1_000_000;
@@ -24,56 +24,39 @@ describe("the length of the handoff", () => {
         vi.useRealTimers();
     });
 
-    test("a function sets it from the number of dots in the sequence", () => {
-        const t = new LocalTransport(config, 0, (dots) => 500 + 100 * dots);
-
-        t.send(tap(0, 2)); // one dot in the sequence
-        expect(t.getSnapshot().handoff).toEqual({ fromPlayer: 0, dot: 2, endsAt: START + 600 });
-        vi.advanceTimersByTime(599);
-        expect(t.getSnapshot().handoff).not.toBeNull();
-        vi.advanceTimersByTime(1);
-        expect(t.getSnapshot().handoff).toBeNull();
-
-        const now = START + 600;
-        t.send(tap(1, 2)); // replays it
-        t.send(tap(1, 0)); // adds a second dot
-        expect(t.getSnapshot().handoff).toEqual({ fromPlayer: 1, dot: 0, endsAt: now + 700 });
-        vi.advanceTimersByTime(699);
-        expect(t.getSnapshot().handoff).not.toBeNull();
-        vi.advanceTimersByTime(1);
-        expect(t.getSnapshot().handoff).toBeNull();
-        t.close();
-    });
-
-    test("a plain number is the same for every turn", () => {
+    test("a plain number sets the length of every handoff", () => {
         const t = new LocalTransport(config, 0, 750);
         t.send(tap(0, 2));
-        expect(t.getSnapshot().handoff?.endsAt).toBe(START + 750);
-        vi.advanceTimersByTime(750);
+        expect(t.getSnapshot().handoff).toEqual({ fromPlayer: 0, dot: 2, endsAt: START + 750 });
+        vi.advanceTimersByTime(749);
+        expect(t.getSnapshot().handoff).not.toBeNull();
+        vi.advanceTimersByTime(1);
+        expect(t.getSnapshot().handoff).toBeNull();
+
         t.send(tap(1, 2));
         t.send(tap(1, 0));
         expect(t.getSnapshot().handoff?.endsAt).toBe(START + 750 + 750);
         t.close();
     });
 
-    test("by default it lasts until the last dot has faded, whatever the length of the sequence", () => {
+    test("by default it lasts the whole timeline, the same for a short and a long sequence", () => {
         const t = new LocalTransport(config, 0);
         t.send(tap(0, 2));
-        const first = t.getSnapshot().handoff;
-        expect(first?.endsAt).toBe(START + handoffMs(1));
-        vi.advanceTimersByTime(handoffMs(1));
+        expect(t.getSnapshot().handoff?.endsAt).toBe(START + HANDOFF_MS);
+        vi.advanceTimersByTime(HANDOFF_MS - 1);
+        expect(t.getSnapshot().handoff).not.toBeNull();
+        vi.advanceTimersByTime(1);
         expect(t.getSnapshot().handoff).toBeNull();
 
-        const now = START + handoffMs(1);
+        const now = START + HANDOFF_MS;
         t.send(tap(1, 2));
-        t.send(tap(1, 0));
-        expect(t.getSnapshot().handoff?.endsAt).toBe(now + handoffMs(2));
-        expect(handoffMs(2)).toBeGreaterThan(handoffMs(1)); // a longer sequence pauses longer
+        t.send(tap(1, 0)); // a longer sequence
+        expect(t.getSnapshot().handoff?.endsAt).toBe(now + HANDOFF_MS);
         t.close();
     });
 
     test("the next player's stall clock starts only when the handoff has ended", () => {
-        const t = new LocalTransport(config, 0, (dots) => 400 * dots);
+        const t = new LocalTransport(config, 0, 400);
         t.send(tap(0, 2));
         expect(t.getSnapshot().clock).toBeNull();
         vi.advanceTimersByTime(399);

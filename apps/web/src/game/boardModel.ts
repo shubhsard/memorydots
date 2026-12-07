@@ -1,4 +1,3 @@
-import { releaseDelayMs } from "./handoff";
 import type { Snapshot } from "./transport";
 
 // Pure mapping from a snapshot to what each dot should look like.
@@ -17,8 +16,8 @@ export interface DotView {
     tappable: boolean;
     /** The dot that was just added: it is ringed, so the player can see their turn is over. */
     added?: boolean;
-    /** During the pause after a dot is added: when this dot starts fading to white, in ms from the pause's start. */
-    releaseDelay?: number;
+    /** During the pause after a dot is added: this dot is fading to white, together with the other tapped dots. */
+    releasing?: boolean;
     /** The right dot, shown after a wrong tap: it is ringed, so it stands out from the dots already tapped. */
     revealed?: boolean;
     /** An untapped dot the player may choose from, in the add phase. Not shown: it only feeds the screen-reader label. */
@@ -49,8 +48,6 @@ export function getDotViews(snapshot: Snapshot): DotView[] {
     const tappedDots = handoff !== null || state.phase === "add" ? state.sequence : state.sequence.slice(0, state.replayIndex);
     const tapped = new Set(tappedDots);
 
-    // How many dots the sequence has, for the order in which they fade at the end of the turn.
-    const turnLength = handoff !== null ? state.sequence.length : state.sequence.length + 1;
     const tappedView = (dot: number, extra: Partial<DotView> = {}): DotView => ({
         dot,
         tone: "tapped",
@@ -71,11 +68,10 @@ export function getDotViews(snapshot: Snapshot): DotView[] {
     return Array.from({ length: dotCount }, (_, dot): DotView => {
         // The moment after a dot is added: the dots tapped this turn stay blue, the new dot is ringed,
         // and nothing is tappable yet.
-        // Then they fade to white one by one, in the order of the sequence, the new dot last.
+        // Then the whole sequence fades to white at once, and the ring around the new dot fades last.
         if (handoff !== null) {
             if (!tapped.has(dot)) return { dot, tone: "idle", mark: "none", tappable: false };
-            const releaseDelay = releaseDelayMs(state.sequence.indexOf(dot) + 1, turnLength);
-            return tappedView(dot, dot === handoff.dot ? { releaseDelay, added: true } : { releaseDelay });
+            return tappedView(dot, dot === handoff.dot ? { releasing: true, added: true } : { releasing: true });
         }
         if (wrongTap && dot === wrongTap.wrong) return { dot, tone: "red", mark: "cross", tappable: false };
         if (wrongTap && dot === wrongTap.correct) return { dot, tone: "blue", mark: "none", tappable: false, revealed: true };

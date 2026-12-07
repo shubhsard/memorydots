@@ -3,7 +3,6 @@ import type { EngineConfig, GameEvent } from "@memorydots/engine";
 import { dotLabel, getColumns, getDotViews, getIdleDotViews } from "./boardModel";
 import type { DotView } from "./boardModel";
 import { LOCAL_CONFIG } from "./config";
-import { releaseDelayMs } from "./handoff";
 import { snapshotAfter as run } from "./testSupport";
 
 const tap = (player: number, dot: number): GameEvent => ({ type: "tap", player, dot });
@@ -43,7 +42,7 @@ describe("getDotViews", () => {
     test("during the handoff the new dot is ringed and nothing is tappable", () => {
         const afterAdd = run(LOCAL_CONFIG, [tap(0, 3)]);
         const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 3, endsAt: 1_000 } });
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, releaseDelay: releaseDelayMs(1, 1), added: true });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, releasing: true, added: true });
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
         expect(tappable(views)).toBe(0);
     });
@@ -52,8 +51,8 @@ describe("getDotViews", () => {
         // P0 added 3; P1 replayed it and added 7. The sequence is [3, 7].
         const afterAdd = run(LOCAL_CONFIG, [tap(0, 3), tap(1, 3), tap(1, 7)]);
         const views = getDotViews({ ...afterAdd, handoff: { fromPlayer: 1, dot: 7, endsAt: 1_000 } });
-        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, releaseDelay: releaseDelayMs(1, 2) });
-        expect(views[7]).toEqual({ dot: 7, tone: "tapped", mark: "none", tappable: false, releaseDelay: releaseDelayMs(2, 2), added: true });
+        expect(views[3]).toEqual({ dot: 3, tone: "tapped", mark: "none", tappable: false, releasing: true });
+        expect(views[7]).toEqual({ dot: 7, tone: "tapped", mark: "none", tappable: false, releasing: true, added: true });
         expect(views.filter((v) => v.added).length).toBe(1);
         expect(views[0]).toEqual({ dot: 0, tone: "idle", mark: "none", tappable: false });
     });
@@ -148,24 +147,27 @@ describe("the release at the end of a turn", () => {
     const afterAdd = run(LOCAL_CONFIG, events);
     const handoffViews = getDotViews({ ...afterAdd, handoff: { fromPlayer: 0, dot: 12, endsAt: 1_000 } });
 
-    test("each tapped dot starts fading in the order of the sequence, the new dot last", () => {
-        const delays = [3, 7, 12].map((dot) => handoffViews[dot].releaseDelay as number);
-        expect(delays).toEqual([1, 2, 3].map((place) => releaseDelayMs(place, 3)));
-        expect(delays[0]).toBeLessThan(delays[1]);
-        expect(delays[1]).toBeLessThan(delays[2]);
+    test("the whole sequence is released together, the new dot included", () => {
+        const released = handoffViews.filter((v) => v.releasing).map((v) => v.dot);
+        expect(released).toEqual([3, 7, 12]);
+        expect(handoffViews.every((v) => v.releasing === undefined || v.releasing === true)).toBe(true);
     });
 
     test("untapped dots are not released, and nothing is released outside a handoff", () => {
-        expect(handoffViews[0].releaseDelay).toBeUndefined();
-        expect(handoffViews.filter((v) => v.releaseDelay !== undefined).length).toBe(3);
-        expect(getDotViews(afterAdd).every((v) => v.releaseDelay === undefined)).toBe(true);
+        expect(handoffViews[0].releasing).toBeUndefined();
+        expect(handoffViews.filter((v) => v.releasing).length).toBe(3);
+        expect(getDotViews(afterAdd).every((v) => v.releasing === undefined)).toBe(true);
     });
 
-    test("only the new dot is ringed, and it is the one released last", () => {
-        const ringed = handoffViews.filter((v) => v.added);
-        expect(ringed.map((v) => v.dot)).toEqual([12]);
-        const last = Math.max(...handoffViews.map((v) => v.releaseDelay ?? -1));
-        expect(handoffViews[12].releaseDelay).toBe(last);
+    test("only the new dot is ringed", () => {
+        expect(handoffViews.filter((v) => v.added).map((v) => v.dot)).toEqual([12]);
+    });
+
+    test("every released dot looks the same, apart from the ring", () => {
+        const look = (v: DotView) => ({ tone: v.tone, mark: v.mark, tappable: v.tappable, releasing: v.releasing });
+        const [a, b, c] = [3, 7, 12].map((dot) => look(handoffViews[dot]));
+        expect(b).toEqual(a);
+        expect(c).toEqual(a);
     });
 });
 
