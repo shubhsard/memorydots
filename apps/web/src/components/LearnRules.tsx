@@ -38,8 +38,17 @@ export default function LearnRules({ onClose }: LearnRulesProps) {
                 How to play
             </h2>
 
+            {/* Short sentences in the simplest words. Line 4 is there because the ring on the new dot is how a
+                player knows their turn is over; the last line is the honour-system line (spec section 10). */}
             <div className="min-h-0 flex-1 overflow-y-auto text-lg leading-7">
-                <p className="text-white/70">The rules are coming next.</p>
+                <ol className="list-decimal space-y-2 pl-6 marker:text-white/70">
+                    <li>Take turns with your opponent on the 25 dots.</li>
+                    <li>The first player starts by tapping any one dot.</li>
+                    <li>Every turn after that: tap the dots so far in the same order, then add one new dot.</li>
+                    <li>Tapped dots turn blue. A ring around your new dot means your turn is over.</li>
+                    <li>A wrong tap, or taking longer than 20 seconds, loses the round. Get through all 25 dots and you both win.</li>
+                    <li>Remember where the dots are. Please don&apos;t write them down.</li>
+                </ol>
             </div>
 
             <div className="flex shrink-0 justify-center pt-3">
