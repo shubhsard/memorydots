@@ -1,6 +1,14 @@
-# Bot mode: device checklist (v0.2.4)
+# Bot mode: device checklist (v0.3.0)
 
 Run on a real phone (your smallest one) and once on desktop. Tick each line.
+
+## Learn how to play
+- [ ] The landing screen shows a blue underlined "Learn how to play" button under the avatars and the message. The board and avatars have not moved.
+- [ ] Tapping it opens the rules page with the title "How to play", six numbered rules, **Close** at the top right and **Back** at the bottom.
+- [ ] The rules read easily and are true to the game (check each against a real round). The ring line matches what you see when you add a dot.
+- [ ] Close and Back both return to the landing screen, and Escape does on desktop. From there you can add an opponent or read the rules again.
+- [ ] On your smallest phone all six rules fit, or the rules list scrolls while Close and Back stay in place. Nothing is cut off.
+- [ ] No white ring around the title when the page opens, and the text is comfortable to read at your usual text size.
 
 ## Opening and layout
 - [ ] The Add opponent list shows Local and Bot looking identical, with no white ring on either (and none on Stay in the Leave dialog).
@@ -67,4 +75,4 @@ Run on a real phone (your smallest one) and once on desktop. Tick each line.
 
 ## Release
 - [ ] Everything above passes, `npm test`, `npm run typecheck` and the web build are clean, then tag the release:
-  `git tag -a v0.2.4 -m "One blue, no numbers, calm turn end"` and `git push origin v0.2.4`.
+  `git tag -a v0.3.0 -m "Bot mode complete"` and `git push origin v0.3.0`.

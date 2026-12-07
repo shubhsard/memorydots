@@ -163,7 +163,7 @@ The design file is in Figma and is still incomplete. This section records the be
 
 **Message wording \[O\].** Current wording, to be settled after playtests: "Add an opponent to start"; "Player 1's turn: tap the dots in order"; "Player 1's turn: add one new dot"; "Player 1 added a dot"; "Wrong tap"; "Player 1 wins: Player 2 tapped the wrong dot" (or "ran out of time", or "left"); "Perfect Recall – both players win". In Remote, Random and Bot the local player's turn would read "Your turn".
 
-**Screens.** A single-page app with seamless components, not separate page loads: the landing board, Learn Rules, Waiting (Remote link or Random search), Game, Result overlay, Leave dialog, and the messages Room full, Expired link and Offline. The Learn Rules page is separate, written with images, in English.
+**Screens.** A single-page app with seamless components, not separate page loads: the landing board, Learn Rules, Waiting (Remote link or Random search), Game, Result overlay, Leave dialog, and the messages Room full, Expired link and Offline. The Learn Rules page is written text only for now (images and a bot-vs-bot demo are later ideas), in English. It opens from a "Learn how to play" text button in the links row under the avatars on the landing screen, has Close at the top and Back at the bottom (both return to the landing screen, and Escape does too), and carries the honour-system line.
 
 **Language \[D\].** English only. The rules page may get more languages later.
 
@@ -240,6 +240,7 @@ The design file is in Figma and is still incomplete. This section records the be
 - Keyboard navigation and focus management (arrow keys between dots, focus returning after dialogs), and spoken dot positions.
 - A separate audio-first game for non-visual play.
 - A 4x4 level with bigger dots and more room, for short screens, as part of the multiple-levels work.
+- A richer rules page: images, or the bot-vs-bot demo of a short round that reuses the bot transport (decision 30), which needs a design for the bot's pace since there is no real player to copy.
 - A fingerprint on tapped dots: instead of a plain blue dot, a blue fingerprint like an ink thumbprint on paper, the same design for every tap, so it reads as the opponent's finger leaving a mark rather than dry paint. Probably only on touch screens, because with a mouse the metaphor makes less sense (decision 50).
 - A bot with a smarter dot-choice heuristic: avoid dots adjacent to the last dot or aligned with the last two, prefer jumps, and keep some randomness. It is a hypothesis to test with real players.
 - A light-mode toggle.
@@ -319,7 +320,7 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 27 | The guide bar keeps a permanent one-line detail row for the reach marker (about 24 px), so the board never resizes when a round ends | Section 8 |
 | 28 | A screen that belongs to one player (Bot, later Remote and Random) sends its taps as that player. On the other player's turn its dots are untappable and its border is grey (decision 44). A shared screen (Local) has the border only | Section 8 |
 | 29 | Bot taps flash blue at once, without a separate "pressed" moment the opponent-visibility rule describes; to revisit for Remote, where real press and release events could exist | Section 8 |
-| 30 | \[Planned, not built\] The Learn Rules page gets a bot-vs-bot demo of a short round, reusing the bot transport, alongside or instead of the written rules | Sections 8, 11 |
+| 30 | [Dropped for the MVP, see decision 51] The Learn Rules page gets a bot-vs-bot demo of a short round, reusing the bot transport, alongside or instead of the written rules | Sections 8, 11 |
 
 ### Build decisions (2026-12-04, Bot mode refinements after a phone test)
 
@@ -360,6 +361,13 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 48 | The end of a turn is calm and always the same length: the pattern holds 0.5 s; the whole sequence fades to white at once over 0.4 s (fading the dots one by one over a randomly placed pattern looked like a chaotic event that pulled attention from the sequence the next player must remember); then the ring around the new dot fades over 0.3 s; then a 0.1 s settle and the turn switches while the border crossfades. 1.3 s every turn, whatever the length of the sequence. Supersedes decision 43 and the ring timing of 37 | Sections 4, 8 |
 | 49 | After a wrong tap the right dot gets the same ring as the new dot, so it stands out among dots that are all the same blue (full blue alone would look almost the same as the tapped dots) | Section 8 |
 | 50 | Parked until after the MVP: a blue fingerprint on each tapped dot, like an ink thumbprint, the same design for every tap. It is probably only sensible on touch screens, because with a mouse the metaphor breaks. Listed under later ideas | Section 11 |
+
+### Build decisions (2026-12-07, rules page)
+
+| # | Decision | Where in this canon |
+| --- | --- | --- |
+| 51 | The Learn Rules page is written text only for the MVP: six short numbered sentences in the simplest words, opened from a blue underlined "Learn how to play" button in the links row under the avatars on the landing screen (the row Leave and Rematch use in a game, so the landing layout does not change). Close at the top and Back at the bottom both return to the landing screen, and Escape does too. Images and the bot-vs-bot demo of decision 30 are dropped for now and listed under later ideas | Sections 8, 11 |
+| 52 | The rules page tells new players that a ring around the new dot means their turn is over (an older player passed the device before adding a dot), and it carries the honour-system line: "Remember where the dots are. Please don't write them down" | Sections 8, 10 |
 
 ## Appendix A: answers to the five open questions
 
