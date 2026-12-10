@@ -1,31 +1,25 @@
 import type { EngineConfig } from "@memorydots/engine";
 import type { PlayerInfo } from "./guide";
 
-// MVP: a single level, the 5x5 grid of 25 dots, two players.
-// Stall limits match the spec: 10 s idle, then a visible 10 s countdown.
-export const LOCAL_CONFIG: EngineConfig = {
-  levels: [{ levelNumber: 1, levelType: "grid", dotCount: 25 }],
-  playerCount: 2,
-  idleMs: 10_000,
-  countdownMs: 10_000,
-};
+// The match, and the timing of the pause after a dot is added, are shared with the server (packages/session),
+// so the screens and the Remote server cannot disagree. They are re-exported here so the rest of the app
+// keeps importing from this file. LOCAL_CONFIG is the same standard match under its old name.
+import { STANDARD_CONFIG } from "@memorydots/session";
+export {
+  HANDOFF_HOLD_MS,
+  HANDOFF_SETTLE_MS,
+  RELEASE_FADE_MS,
+  RING_FADE_OUT_MS,
+} from "@memorydots/session";
+
+export const LOCAL_CONFIG: EngineConfig = STANDARD_CONFIG;
 
 // Number of dots on the board, also used for the empty board shown before an opponent is added.
 export const BOARD_DOT_COUNT = LOCAL_CONFIG.levels[0].dotCount;
 
-// After a dot is added the screen holds before the next player's turn begins, in four calm steps: it holds
-// the finished pattern for HANDOFF_HOLD_MS, with the new dot ringed; then the whole sequence fades to white
-// at once over RELEASE_FADE_MS (fading the dots one by one looked like a random event that pulled attention
-// from the pattern the next player has to remember); then the ring around the new dot fades over
-// RING_FADE_OUT_MS; then, after a short HANDOFF_SETTLE_MS, the turn switches. The ring fades in over
-// RING_FADE_IN_MS. See handoff.ts.
-export const HANDOFF_HOLD_MS = 500;
-export const RELEASE_FADE_MS = 400;
-export const RING_FADE_OUT_MS = 300;
+// How long the ring around the new dot takes to fade in after a dot is added. Purely visual, so it stays
+// here; the steps that decide when the turn switches (hold, release, ring fade-out, settle) are shared.
 export const RING_FADE_IN_MS = 200;
-// The turn's timer starts when the dot is added, but the browser starts the fades a frame or two later. This
-// buffer makes sure the ring has fully faded before the switch, so nothing is cut off mid-fade.
-export const HANDOFF_SETTLE_MS = 100;
 
 // One person looking at their own screen (the empty board now; Bot, Remote and Random later).
 export const YOU: PlayerInfo = { name: "You", logo: "Y", turnLabel: "Your turn", winLabel: "You win" };
