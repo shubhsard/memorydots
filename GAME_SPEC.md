@@ -178,7 +178,7 @@ The design file is in Figma and is still incomplete. This section records the be
 **Stack \[D\].**
 
 - **Client:** Next.js, deployed on Vercel, styled with Tailwind. React Native is a possible later step.
-- **Real-time server:** Colyseus, deployed on Render, kept behind a thin transport interface so the real-time provider can be swapped. Socket.io and Firebase were considered. Firebase Cloud Functions need the pay-as-you-go Blaze plan, which conflicts with a zero-cost goal. **Under review \[O\]:** the owner now prefers building a thin custom server (for example on the `ws` library) if that is feasible, and would use Colyseus only if it is easy and free. Decide when building Remote; either way it stays behind the transport interface.
+- **Real-time server:** a thin custom `ws` server, deployed on Render, kept behind a thin transport interface so the real-time provider can be swapped. Socket.io and Firebase were considered. Firebase Cloud Functions need the pay-as-you-go Blaze plan, which conflicts with a zero-cost goal. **Settled (decision 53):** Remote and Random use a thin custom server built on the `ws` library, not Colyseus. It stays behind the transport interface either way.
 - **Persistence:** none in the MVP. Halls, rooms and scoreboards live in server memory. A database comes later, with auth and telemetry.
 - **Tools:** the repo on GitHub is the source of truth. Development uses VS Code with Copilot Agent and other LLMs. Design lives in Figma.
 
@@ -274,7 +274,7 @@ These are not blockers. Settle each while building, and record the answer in `do
 7. **Exact message texts \[O\].** Result messages, the guide message wording and the "waiting for approval" text. The current wording is recorded in section 8.
 8. **Claims policy \[O\].** Confirm the rule in section 1 that the game never claims to prevent or treat dementia.
 9. **Add-phase cue \[O\].** The plus signs are gone (decision 41): the add phase is told by the guide message and the ring on the new dot. The owner may revisit this after more playtests with older players, one of whom passed the device before adding their dot.
-10. **Real-time server choice \[O\].** A thin custom server or Colyseus. See section 9.
+10. **Real-time server choice.** Settled by decision 53: a thin custom `ws` server. See section 9.
 11. **Pinch-zoom \[O\].** Blocked for now (the owner finds zoom unnecessary now that the layout fits the screen, and zooming would only complicate tapping). The cost is known: Lighthouse accessibility drops from 100 to 93, blocking zoom limits low-vision players, and iPhones ignore the setting anyway. Revisit at the final Lighthouse round, and when levels arrive, since a 4x4 level is the intended answer for short screens.
 
 ## 14. Decision log (improvements, 2026-11-11)
@@ -306,7 +306,7 @@ These are not blockers. Settle each while building, and record the answer in `do
 | 18 | Leave and Rematch are underlined text links in the guide bar, not separate buttons | Section 8 |
 | 19 | The game fits the visible screen with no scrolling; dots are three quarters of an avatar with whole-cell tap areas; the title shows only on tall screens; portrait only, with a rotate notice | Section 8 |
 | 20 | Keyboard navigation and spoken dot positions are post-MVP; non-visual play suits a separate audio-first game | Sections 8, 11 |
-| 21 | Real-time server: a thin custom server is preferred if feasible, Colyseus otherwise | Section 9 |
+| 21 | Real-time server: a thin custom server is preferred if feasible, Colyseus otherwise (settled by decision 53) | Section 9 |
 | 22 | Contrast pass: dimmed dots and inactive rings lifted to 3:1, small links lightened, text enlarged | Section 8 |
 | 23 | Pinch-zoom stays blocked for now, at the cost of the Lighthouse accessibility score (93); a smaller-grid level is preferred over zoom for short screens; revisit at the final Lighthouse round | Section 8, open item 11 |
 
@@ -368,6 +368,12 @@ These are not blockers. Settle each while building, and record the answer in `do
 | --- | --- | --- |
 | 51 | The Learn Rules page is written text only for the MVP: six short numbered sentences in the simplest words, opened from a blue underlined "Learn how to play" button in the links row under the avatars on the landing screen (the row Leave and Rematch use in a game, so the landing layout does not change). Close at the top and Back at the bottom both return to the landing screen, and Escape does too. Images and the bot-vs-bot demo of decision 30 are dropped for now and listed under later ideas | Sections 8, 11 |
 | 52 | The rules page tells new players that a ring around the new dot means their turn is over (an older player passed the device before adding a dot), and it carries the honour-system line: "Remember where the dots are. Please don't write them down" | Sections 8, 10 |
+
+### Build decisions (2026-12-09, Remote)
+
+| # | Decision | Where in this canon |
+| --- | --- | --- |
+| 53 | The real-time server for Remote (and later Random) is a thin custom server on the `ws` library, deployed on Render, not Colyseus. Reasons: the rules, the stall clock and the handoff already exist as one small unit (the Local transport) that the server can run as it is, so Colyseus's state sync would be bypassed; a seat is keyed by the anonymous player ID, so a second connection from the same browser takes back the same seat (this also removes the Strict Mode double-connect of the old scaffold) and rejoin after a closed tab needs no grace window; and the room logic is written against a small connection interface, so it is tested without sockets. The cost is that heartbeat, origin check, rate limit and hall cap are written by hand. The handoff timeline, the standard match config and the snapshot types move to the shared package `packages/session`, so the server and every screen agree on them. Settles decision 21 and open item 10 | Sections 9, 13 |
 
 ## Appendix A: answers to the five open questions
 
